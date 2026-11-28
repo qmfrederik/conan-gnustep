@@ -21,10 +21,34 @@ Prebuilt binary Conan packages containing GNUstep for Windows are available at h
 
 Due to download constraints on CloudSmith, these packages are mirrored on [GitLab](https://gitlab.com/qmfrederik/conan/-/packages).
 
-To get started, run:
+To get started, first add the conan-gnustep Conan remote.  This remote contains the recipies and prebuilt binaries for Windows and Linux:
 
 ```bash
 conan remote add gnustep https://gitlab.com/api/v4/projects/72962159/packages/conan
+```
+
+This repository contains Conan profiles you can use when building GNUstep applications.  Use the following command to install them:
+
+```bash
+conan config install https://github.com/qmfrederik/conan-gnustep.git --type git -sf profiles -tf profiles
+```
+
+Next, create a `conanfile.txt` which defines a dependency on gnustep-base (or gnustep-gui) and install the dependencies using a preconfigured profile.
+
+```
+[requires]
+gnustep-base/[^1.31.1]
+
+[generators]
+CMakeDeps
+CMakeToolchain
+VirtualRunEnv
+```
+
+Finally, install the dependencies, and you should be good to go.  You can now reference GNUstep from your Objective-C application:
+
+```
+conan install . -pr:a=windows-clang-vs2022
 ```
 
 ## Getting started on Windows
@@ -47,7 +71,7 @@ pip install conan==2.33.0 pygit2
 
 conan config install global.conf
 conan create gnustep-helpers --profile:a=profiles/windows-clang-vs2026
-conan workspace create -pr:a=profiles/windows-clang-vs2026 -c tools.build:skip_test=True --build="missing"
+conan workspace create -pr:a=profiles/windows-clang-vs2026 -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
 
 # This is a Windows-only dependency
 conan create gnustep-winuxtheme --profile:a=profiles/windows-clang-vs2026
@@ -68,7 +92,7 @@ python3 -m venv .python3/
 . .python3/bin/activate
 conan config install global.conf
 conan create gnustep-helpers --profile:a=profiles/linux-clang-nodist
-conan workspace create --profile:a=profiles/linux-clang-nodist -c tools.build:skip_test=True --build="missing"
+conan workspace create --profile:a=profiles/linux-clang-nodist -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
 ```
 
 ## Tips & Tricks
@@ -101,6 +125,17 @@ GNUstep assumes that the file system layout is fixed, and the paths like `GNUSTE
 
 That isn't true when shipping GNUstep as Conan packages.  To work around this, the `0005-Locate-GNUstep-system-paths-relative-to-the-library.patch`
 patch updates these values at runtime, and they always respect the Conan package layout.
+
+## Profiles
+
+This repository uses GNUstep in a configuration where libobj2 and the gnustep-2.2 ABI is used.  This requires the clang compiler.  Most Conan recipes
+default to GCC as the compiler on Linux, and Visual C++ as the compiler on Windows.
+
+The profiles are set up so that the GNUstep dependencies (such as zlib, curl, OpenSSL,...) are built with the standard GCC or Visual C++ compiler.  In
+many cases, this allows you to get the prebuilts directly from Conan Central.  The profiles then switch to clang when compiling GNUstep.
+
+Some Objective-C features, such as exception handling, rely on the C++ runtime, even if the code itself is not Objective-C++.  As a result, the profiles
+all define a specific C++ version and runtime.
 
 ## ICU libraries
 
