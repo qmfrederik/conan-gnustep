@@ -10,7 +10,7 @@
         "args": [
             "create",
             "${workspaceFolder}/libobjc2/",
-            "--profile:a=${workspaceFolder}/profiles/windows-clang"
+                        "--profile:a=${workspaceFolder}/profiles/gnustep-windows-vs2022"
         ]
     },
     {
@@ -20,7 +20,7 @@
         "args": [
             "create",
             "${workspaceFolder}/libdispatch/",
-            "--profile:a=${workspaceFolder}/profiles/windows-clang"
+                        "--profile:a=${workspaceFolder}/profiles/gnustep-windows-vs2022"
         ]
     },
     {
@@ -30,7 +30,7 @@
         "args": [
             "create",
             "${workspaceFolder}/gnustep-make/",
-            "--profile:a=${workspaceFolder}/profiles/windows-clang"
+                        "--profile:a=${workspaceFolder}/profiles/gnustep-windows-vs2022"
         ]
     },
     {
@@ -40,7 +40,7 @@
         "args": [
             "create",
             "${workspaceFolder}/gnustep-base/",
-            "--profile:a=${workspaceFolder}/profiles/windows-clang"
+                        "--profile:a=${workspaceFolder}/profiles/gnustep-windows-vs2022"
         ]
     }
   ]

@@ -48,7 +48,7 @@ VirtualRunEnv
 Finally, install the dependencies, and you should be good to go.  You can now reference GNUstep from your Objective-C application:
 
 ```
-conan install . -pr:a=windows-clang-vs2022
+conan install . -pr:a=gnustep-windows-vs2022
 ```
 
 ## Getting started on Windows
@@ -70,11 +70,11 @@ python3.14 -m venv .python3/
 pip install conan==2.33.0 pygit2
 
 conan config install global.conf
-conan create gnustep-helpers --profile:a=profiles/windows-clang-vs2026
-conan workspace create -pr:a=profiles/windows-clang-vs2026 -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
+conan create gnustep-helpers --profile:a=profiles/gnustep-windows-vs2026
+conan workspace create -pr:a=profiles/gnustep-windows-vs2026 -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
 
 # This is a Windows-only dependency
-conan create gnustep-winuxtheme --profile:a=profiles/windows-clang-vs2026
+conan create gnustep-winuxtheme --profile:a=profiles/gnustep-windows-vs2026
 ```
 
 This will configure GNUstep Base and all of its dependencies.
@@ -91,8 +91,8 @@ python3 -m venv .python3/
 .python3/bin/pip install conan==2.33.0
 . .python3/bin/activate
 conan config install global.conf
-conan create gnustep-helpers --profile:a=profiles/linux-clang-nodist
-conan workspace create --profile:a=profiles/linux-clang-nodist -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
+conan create gnustep-helpers --profile:a=profiles/gnustep-linux
+conan workspace create --profile:a=profiles/gnustep-linux -c tools.build:skip_test=True --build="missing" --lockfile=conan.lock --lockfile-partial
 ```
 
 ## Tips & Tricks

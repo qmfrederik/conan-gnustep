@@ -37,7 +37,7 @@ generate_lockfile() {
     conan lock remove --lockfile="$work/full.lock" --lockfile-out="$2" "${exclude_args[@]}"
 }
 
-generate_lockfile "linux-clang-nodist" "$work/linux.lock"
-generate_lockfile "windows-clang-vs2022" "$work/windows.lock"
+generate_lockfile "gnustep-linux" "$work/linux.lock"
+generate_lockfile "gnustep-windows-vs2022" "$work/windows.lock"
 
 conan lock merge --lockfile="$work/linux.lock" --lockfile="$work/windows.lock" --lockfile-out=conan.lock
