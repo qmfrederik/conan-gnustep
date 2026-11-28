@@ -36,6 +36,11 @@ int main(void)
 
 	assert(exceptionThrown);
 
+    // Ensures the blocks syntax is supported and the blocks runtime works.
+    int offset = 10;
+    int (^add)(int) = ^(int x) { return x + offset; };
+    assert(add(1) == 11);
+
     // Further tests are done in the gnustep-base package; no need to repeat those here.
     return EXIT_SUCCESS;
 }

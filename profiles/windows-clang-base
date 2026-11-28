@@ -1,6 +1,6 @@
 {# Shared by the windows-clang-vs* profiles. Expects msvc_version and clang_runtime_version to be set; extra_settings is optional. #}
 {# All gnustep packages are built with clang; "&" is the a "consumer" package (the package being built), which also covers test_package contexts (consumers). #}
-{% set gnustep_refs = ["libobjc2/*", "libdispatch/*", "gnustep-*/*", "&"] %}
+{% set gnustep_refs = ["libobjc2/*", "libdispatch/*", "gnustep/*", "gnustep-*/*", "&"] %}
 [buildenv]
 PATH=+(path)C:\Program Files\LLVM\bin
 

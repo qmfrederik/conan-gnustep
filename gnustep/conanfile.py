@@ -25,7 +25,16 @@ class GnustepRecipe(ConanFile):
         if not isinstance(self.python_requires, str):
             self.version = self.python_requires["gnustep-helpers"].module.get_package_version(self)
 
+    def configure(self):
+        # macOS provides Foundation and AppKit natively, so no Objective C runtime needs to be selected.
+        if self.settings.os == "Macos":
+            self.options.rm_safe("objc_runtime")
+
     def requirements(self):
+        # On macOS, use the native Foundation and AppKit frameworks (see package_info) instead of GNUstep.
+        if self.settings.os == "Macos":
+            return
+
         # Depend on gnustep-base, gnustep-gui and libobjc2, and mark both the headers and libs as transitive.
         # This will ensure that any package which requires this gnustep package will automatically be able to
         # include the gnustep-base, gnustep-gui and libobj2 headers, and automatically link with these libraries.
@@ -35,7 +44,13 @@ class GnustepRecipe(ConanFile):
         if self.options.objc_runtime == "ng":
             self.requires("libobjc2/[^2.2.1]", transitive_headers=True, transitive_libs=True)
 
-        self.tool_requires("gnustep-make/[^2.9.3]")
+    def build_requirements(self):
+        if self.settings.os != "Macos":
+            self.tool_requires("gnustep-make/[^2.9.3]")
 
     def layout(self):
         self.cpp.package.includedirs = []
+
+    def package_info(self):
+        if self.settings.os == "Macos":
+            self.cpp_info.frameworks = ["Foundation", "AppKit"]
