@@ -1,0 +1,6 @@
+{  
+    "files.associations": {
+       "**/profiles/*": "jinja-properties"
+    },
+    "cmake.sourceDirectory": "C:/Users/fredcarl/source/repos/conan-gnustep/tutorial"
+}

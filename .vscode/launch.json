@@ -10,7 +10,7 @@
             "args": [
                 "create",
                 "${workspaceFolder}/libobjc2/conanfile.py",
-                "--profile:a=${workspaceFolder}/profiles/linux-clang"
+                                "--profile:a=${workspaceFolder}/profiles/gnustep-linux"
             ],
         },
         {
@@ -22,7 +22,7 @@
             "args": [
                 "create",
                 "${workspaceFolder}/libdispatch/conanfile.py",
-                "--profile:a=${workspaceFolder}/profiles/linux-clang"
+                                "--profile:a=${workspaceFolder}/profiles/gnustep-linux"
             ],
         },
         {
@@ -34,7 +34,7 @@
             "args": [
                 "create",
                 "${workspaceFolder}/gnustep-make/conanfile.py",
-                "--profile:a=${workspaceFolder}/profiles/linux-clang"
+                                "--profile:a=${workspaceFolder}/profiles/gnustep-linux"
             ],
         },
         {
@@ -47,7 +47,7 @@
                 "args": [
                     "create",
                     "${workspaceFolder}/gnustep-base/conanfile.py",
-                    "--profile:a=${workspaceFolder}/profiles/linux-clang",
+                    "--profile:a=${workspaceFolder}/profiles/gnustep-linux",
                     "-c", "tools.build:skip_test=True"
                 ],
             },
@@ -55,7 +55,7 @@
                 "args": [
                     "create",
                     "${workspaceFolder}/gnustep-base/conanfile.py",
-                    "--profile:a=${workspaceFolder}/profiles/windows-clang",
+                    "--profile:a=${workspaceFolder}/profiles/gnustep-windows-vs2022",
                     "-c", "tools.build:skip_test=True",
                     "-v"
                 ]
@@ -70,7 +70,7 @@
             "args": [
                 "create",
                 "${workspaceFolder}/gnustep-gui/conanfile.py",
-                "--profile:a=${workspaceFolder}/profiles/linux-clang"
+                                "--profile:a=${workspaceFolder}/profiles/gnustep-linux"
             ],
         }
     ]

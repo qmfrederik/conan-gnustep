@@ -59,18 +59,18 @@ jobs:
           git show-ref
         if: ${{ github.ref != 'refs/heads/main' }}
       - name: Create gnustep-helpers
-        run: conan create gnustep-helpers --profile:a=${{ github.workspace }}/profiles/windows-clang-${{ matrix.name }}
+        run: conan create gnustep-helpers --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }}
       - name: Create getopt
-        run: conan create getopt --profile:a=${{ github.workspace }}/profiles/windows-clang-${{ matrix.name }}
+        run: conan create getopt --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }}
       - name: Build external dependencies
         # Builds the dependencies which are not part of the workspace (and which are not available as binaries) and
         # records what was built in the graph, so we can upload exactly those packages later on.
-        run: conan workspace super-install --profile:a=${{ github.workspace }}/profiles/windows-clang-${{ matrix.name }} -c tools.build:skip_test=True --build=missing --lockfile=${{ github.workspace }}/conan.lock --lockfile-partial --output-folder=${{ runner.temp }}/super-install --format=json --out-file=${{ runner.temp }}/graph.json
+        run: conan workspace super-install --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }} -c tools.build:skip_test=True --build=missing --lockfile=${{ github.workspace }}/conan.lock --lockfile-partial --output-folder=${{ runner.temp }}/super-install --format=json --out-file=${{ runner.temp }}/graph.json
       - name: Create gnustep
-        run: conan workspace create --profile:a=${{ github.workspace }}/profiles/windows-clang-${{ matrix.name }} -c tools.build:skip_test=True --build=missing --lockfile=${{ github.workspace }}/conan.lock --lockfile-partial
+        run: conan workspace create --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }} -c tools.build:skip_test=True --build=missing --lockfile=${{ github.workspace }}/conan.lock --lockfile-partial
       - name: Build tutorial
         run: |
-          conan install conanfile.txt --profile:a=../profiles/windows-clang-${{ matrix.name }} --output-folder=build/ --conf="tools.env.virtualenv:powershell=pwsh.exe" --lockfile=../conan.lock --lockfile-partial
+          conan install conanfile.txt --profile:a=../profiles/gnustep-windows-${{ matrix.name }} --output-folder=build/ --conf="tools.env.virtualenv:powershell=pwsh.exe" --lockfile=../conan.lock --lockfile-partial
           cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="conan_toolchain.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_POLICY_DEFAULT_CMP0091="NEW" -GNinja
           cmake --build build
           ./build/conanrun.ps1
@@ -81,7 +81,7 @@ jobs:
           conan list --graph=${{ runner.temp }}/graph.json --graph-binaries=build --format=json --out-file=${{ runner.temp }}/built.json
           python -c "import json; names = sorted(json.load(open(r'${{ runner.temp }}/built.json'))['Local Cache']); print('\n'.join(names) if names else 'No external packages were built')"
       - name: Check for outdated dependencies
-        run: conan graph outdated conanfile.txt --profile:a=../profiles/windows-clang-${{ matrix.name }} --lockfile=../conan.lock --lockfile-partial
+        run: conan graph outdated conanfile.txt --profile:a=../profiles/gnustep-windows-${{ matrix.name }} --lockfile=../conan.lock --lockfile-partial
         working-directory: tutorial/
       - name: Upload Conan packages to Cloudsmith
         run: |
@@ -182,16 +182,16 @@ jobs:
           git show-ref
         if: ${{ github.ref != 'refs/heads/main' }}
       - name: Install gnustep-helpers
-        run: .python3/bin/conan create gnustep-helpers --profile:a=profiles/linux-clang-nodist
+        run: .python3/bin/conan create gnustep-helpers --profile:a=profiles/gnustep-linux
       - name: Build external dependencies
         # Builds the dependencies which are not part of the workspace (and which are not available as binaries) and
         # records what was built in the graph, so we can upload exactly those packages later on.
-        run: .python3/bin/conan workspace super-install --profile:a=profiles/linux-clang-nodist -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial --output-folder=${{ runner.temp }}/super-install --format=json --out-file=${{ runner.temp }}/graph.json
+        run: .python3/bin/conan workspace super-install --profile:a=profiles/gnustep-linux -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial --output-folder=${{ runner.temp }}/super-install --format=json --out-file=${{ runner.temp }}/graph.json
       - name: Create gnustep
-        run: .python3/bin/conan workspace create --profile:a=profiles/linux-clang-nodist -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial
+        run: .python3/bin/conan workspace create --profile:a=profiles/gnustep-linux -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial
       - name: Build tutorial
         run: |
-          ../.python3/bin/conan install conanfile.txt --profile:a=../profiles/linux-clang-nodist --output-folder=build/ --lockfile=../conan.lock --lockfile-partial
+          ../.python3/bin/conan install conanfile.txt --profile:a=../profiles/gnustep-linux --output-folder=build/ --lockfile=../conan.lock --lockfile-partial
           cmake -S . -B build/ -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build
           . build/conanrun.sh
@@ -202,7 +202,7 @@ jobs:
           .python3/bin/conan list --graph=${{ runner.temp }}/graph.json --graph-binaries=build --format=json --out-file=${{ runner.temp }}/built.json
           .python3/bin/python -c "import json; names = sorted(json.load(open(r'${{ runner.temp }}/built.json'))['Local Cache']); print('\n'.join(names) if names else 'No external packages were built')"
       - name: Check for outdated dependencies
-        run: ../.python3/bin/conan graph outdated conanfile.txt --profile:a=../profiles/linux-clang-nodist --lockfile=../conan.lock --lockfile-partial
+        run: ../.python3/bin/conan graph outdated conanfile.txt --profile:a=../profiles/gnustep-linux --lockfile=../conan.lock --lockfile-partial
         working-directory: tutorial/
       - name: Upload Conan packages to Cloudsmith
         run: |
@@ -246,13 +246,13 @@ jobs:
           git show-ref
         if: ${{ github.ref != 'refs/heads/main' }}
       - name: Install gnustep-helpers
-        run: .python3/bin/conan create gnustep-helpers --profile:a=profiles/macos-appleclang
+        run: .python3/bin/conan create gnustep-helpers --profile:a=profiles/gnustep-macos
       - name: Create gnustep
         # This also builds and runs gnustep/test_package
-        run: .python3/bin/conan workspace create --profile:a=profiles/macos-appleclang --build=missing
+        run: .python3/bin/conan workspace create --profile:a=profiles/gnustep-macos --build=missing
       - name: Build tutorial
         run: |
-          ../.python3/bin/conan install conanfile.txt --profile:a=../profiles/macos-appleclang --output-folder=build/
+          ../.python3/bin/conan install conanfile.txt --profile:a=../profiles/gnustep-macos --output-folder=build/
           cmake -S . -B build/ -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build
           . build/conanrun.sh

@@ -7,4 +7,4 @@
 # GNUstep GUI:
 giflib/5.2.2:compiler.version=194
 {% endset %}
-{% include "windows-clang-base" %}
+{% include "gnustep-windows-common" %}
