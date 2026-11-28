@@ -10,6 +10,9 @@ from conan import Workspace
 # Packages which only make sense on Windows; they're left out of the workspace on other platforms.
 WINDOWS_ONLY_PACKAGES = {"gnustep-back", "gnustep-winuxtheme"}
 
+# macOS provides Foundation and AppKit natively, so the gnustep package is the only one which gets built there.
+MACOS_PACKAGES = {"gnustep"}
+
 
 class MyWorkspace(Workspace):
    """
@@ -30,7 +33,12 @@ class MyWorkspace(Workspace):
       for package in super().packages():
          package = dict(package)
 
-         if sys.platform != "win32" and os.path.basename(os.path.normpath(package["path"])) in WINDOWS_ONLY_PACKAGES:
+         package_name = os.path.basename(os.path.normpath(package["path"]))
+
+         if sys.platform == "darwin" and package_name not in MACOS_PACKAGES:
+            continue
+
+         if sys.platform != "win32" and package_name in WINDOWS_ONLY_PACKAGES:
             continue
 
          if "ref" not in package:
