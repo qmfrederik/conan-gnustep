@@ -10,7 +10,7 @@ import os
 
 class GnustepMakeRecipe(ConanFile):
     name = "gnustep-make"
-    version = "2.9.3"
+    version = "2.9.4"
     if os.getenv("CI"):
         revision_mode = "scm"
     package_type = "library"
