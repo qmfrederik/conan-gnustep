@@ -7,6 +7,15 @@ compiler.cppstd=17
 compiler.version=23
 compiler.libcxx=libstdc++11
 os=Windows
+os.subsystem = msys2
+
+[platform_requires]
+# Use the OpenSSL and curl which ship with MSYS2 (see the pacman packages in the CI workflow) instead of building
+# them. The openssl recipe picks the MSVC target when the compiler is clang, which doesn't work in MSYS2.
+# openssl has to be listed too, because gnustep-base requires it explicitly. The versions must satisfy the
+# requirements of gnustep-base.
+libcurl/8.23.0
+openssl/3.6.5
 
 [conf]
 tools.cmake.cmaketoolchain:generator=Ninja

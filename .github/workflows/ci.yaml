@@ -107,6 +107,13 @@ jobs:
         run: |
           git status
         if: always()
+      - name: Upload configure logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: config-logs-windows-${{ matrix.name }}
+          path: ~/.conan2/p/b/**/config.log
+          if-no-files-found: ignore
       - name: Upload Conan cache to GitHub artifacts
         uses: actions/upload-artifact@v4
         if: always()
@@ -117,7 +124,8 @@ jobs:
             !~/.conan2/p/msys2*
 
   msys2:
-    # Builds with the clang from the MSYS2 UCRT64 environment. For now, this only covers libobjc2, libdispatch and gnustep-make.
+    # Builds with the clang from the MSYS2 UCRT64 environment. For now, the workspace only covers libobjc2, libdispatch,
+    # gnustep-make and gnustep-base.
     runs-on: windows-2025
     defaults:
       run:
@@ -139,7 +147,7 @@ jobs:
           update: true
           # python is the MinGW (native Windows) Python, so Conan writes Windows paths (C:/...) into the CMake files
           # which cmake.exe can understand, rather than MSYS2 paths (/home/...).
-          # PyYAML and Jinja2 come from pacman because building them from source would require a compiler.
+          # PyYAML, Jinja2 and pygit2 come from pacman because building them from source would require a compiler.
           install: >-
             git
             make
@@ -148,10 +156,14 @@ jobs:
             mingw-w64-ucrt-x86_64-python-yaml
             mingw-w64-ucrt-x86_64-python-jinja
             mingw-w64-ucrt-x86_64-python-markupsafe
+            mingw-w64-ucrt-x86_64-python-pygit2
             mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-binutils
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-lld
             mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-pkgconf
       - name: Check clang, CMake version
         run: |
@@ -163,6 +175,7 @@ jobs:
           pip install --break-system-packages conan==2.33.0
           conan --version
           conan config install global.conf
+          conan remote add gitlab https://gitlab.com/api/v4/projects/72962159/packages/conan
           # Recipes with win_bash=True (Autotools) run their commands through this MSYS2 bash, in the UCRT64 environment.
           # Conan starts it from a Windows process, so this needs to be a Windows path.
           echo "tools.microsoft.bash:path=$(cygpath -m /usr/bin/bash.exe)" >> "$(cygpath -u "$(conan config home)")/global.conf"
@@ -176,18 +189,51 @@ jobs:
         if: ${{ github.ref != 'refs/heads/main' }}
       - name: Create gnustep-helpers
         run: conan create gnustep-helpers --profile:a=profiles/gnustep-msys2
-      - name: Create libobjc2, libdispatch and gnustep-make
-        # Run from outside the repository: inside the workspace, Conan treats these packages as editable and only
-        # creates them in place, without building them into the cache (which is what `conan workspace create` avoids).
+      - name: Build external dependencies
+        # Builds the dependencies which are not part of the workspace (and which are not available as binaries) and
+        # records what was built in the graph, so we can upload exactly those packages later on.
+        run: conan workspace super-install --profile:a=profiles/gnustep-msys2 -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial --output-folder="${{ runner.temp }}/super-install" --format=json --out-file="${{ runner.temp }}/graph.json"
+      - name: Create workspace packages
+        # Only builds the packages listed in MSYS2_PACKAGES (see conanws.py)
+        run: conan workspace create --profile:a=profiles/gnustep-msys2 -c tools.build:skip_test=True --build=missing --lockfile=conan.lock --lockfile-partial
+      - name: List external packages which were built locally
         run: |
-          cd ..
-          for package in libobjc2 libdispatch gnustep-make; do
-            conan create conan-gnustep/$package --profile:a=conan-gnustep/profiles/gnustep-msys2 -c tools.build:skip_test=True --build=missing --lockfile=conan-gnustep/conan.lock --lockfile-partial
-          done
+          conan list --graph="${{ runner.temp }}/graph.json" --graph-binaries=build --format=json --out-file="${{ runner.temp }}/built.json"
+          python -c "import json; names = sorted(json.load(open(r'${{ runner.temp }}/built.json'))['Local Cache']); print('\n'.join(names) if names else 'No external packages were built')"
+      - name: Upload Conan packages to Cloudsmith
+        run: |
+          conan remote add cloudsmith https://conan.cloudsmith.io/qmfrederik/gnustep/
+          conan remote login -p ${{ secrets.CLOUDSMITH_API_KEY }} cloudsmith ${{ secrets.CLOUDSMITH_USER }}
+          conan upload "libobjc2/*" --confirm -r cloudsmith
+          conan upload "libdispatch/*" --confirm -r cloudsmith
+          conan upload "gnustep*/*" --confirm -r cloudsmith
+          conan upload --list="${{ runner.temp }}/built.json" --confirm -r cloudsmith
+        if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Upload Conan packages to GitLab
+        run: |
+          conan remote login -p ${{ secrets.GITLAB_API_KEY }} gitlab ${{ secrets.GITLAB_USER }}
+          conan upload "libobjc2/*" --confirm -r gitlab
+          conan upload "libdispatch/*" --confirm -r gitlab
+          conan upload "gnustep*/*" --confirm -r gitlab
+          conan upload --list="${{ runner.temp }}/built.json" --confirm -r gitlab
+        if: ${{ github.ref == 'refs/heads/main' }}
       - name: Get Git status
         run: |
           git status
         if: always()
+      - name: Upload configure logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: config-logs-msys2
+          path: ~/.conan2/p/b/**/config.log
+          if-no-files-found: ignore
+      - name: Upload Conan cache to GitHub artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conan-gnustep-msys2
+          path: ~/.conan2/p
 
   linux:
     runs-on: ubuntu-latest
@@ -294,6 +340,13 @@ jobs:
           .python3/bin/conan upload "gnustep*/*" --confirm -r gitlab
           .python3/bin/conan upload --list=${{ runner.temp }}/built.json --confirm -r gitlab
         if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Upload configure logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: config-logs-linux-${{ matrix.name }}
+          path: ~/.conan2/p/b/**/config.log
+          if-no-files-found: ignore
 
   macos:
     # On macOS, the gnustep package uses the system Foundation and AppKit frameworks, so there is nothing else to build.
@@ -343,3 +396,10 @@ jobs:
           .python3/bin/conan remote login -p ${{ secrets.GITLAB_API_KEY }} gitlab ${{ secrets.GITLAB_USER }}
           .python3/bin/conan upload "gnustep/*" --confirm -r gitlab
         if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Upload configure logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: config-logs-macos
+          path: ~/.conan2/p/b/**/config.log
+          if-no-files-found: ignore

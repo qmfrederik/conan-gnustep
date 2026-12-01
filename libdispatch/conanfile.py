@@ -83,5 +83,10 @@ class LibDispatchRecipe(ConanFile):
         elif self.settings.os == "Windows":
             self.cpp_info.system_libs = ["shlwapi", "ws2_32", "winmm", "synchronization"]
 
+        if self.python_requires["gnustep-helpers"].module.is_mingw(self):
+            # os/generic_win_base.h typedefs mode_t unless HAVE_MODE_T is set. CMake sets it only while building
+            # libdispatch itself, so consumers conflict with the mode_t of MinGW-w64's sys/types.h.
+            self.cpp_info.defines.append("HAVE_MODE_T")
+
         # Let the build systems of dependents find the headers and library of this package
         self.python_requires["gnustep-helpers"].module.gnustep_register_library_paths(self)

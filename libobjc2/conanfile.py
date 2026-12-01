@@ -68,8 +68,13 @@ class libobjc2Recipe(ConanFile):
         # When targeting MinGW (clang with libstdc++ on Windows), Objective C exceptions use the C++ exception ABI
         # (__gxx_personality_seh0, __cxa_begin_catch,...), which lives in libstdc++. Consumers need to link it, as
         # pure Objective C targets are linked without the C++ runtime.
-        if self.settings.os == "Windows" and self.settings.get_safe("compiler.libcxx") in ("libstdc++", "libstdc++11"):
+        if self.python_requires["gnustep-helpers"].module.is_mingw(self):
             self.cpp_info.system_libs = ["stdc++"]
+
+            # GNUstep makefiles don't look at system_libs: gnustep-make has them in CONFIG_SYSTEM_LIBS, which some
+            # makefiles clear (gnustep-base's Tools/GNUmakefile). Pass it through ADDITIONAL_OBJC_LIBS, which every
+            # tool, library and application links with.
+            self.buildenv_info.append("ADDITIONAL_OBJC_LIBS", "-lstdc++")
 
         # Let the build systems of dependents find the headers and library of this package
         self.python_requires["gnustep-helpers"].module.gnustep_register_library_paths(self)
