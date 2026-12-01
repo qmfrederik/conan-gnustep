@@ -22,8 +22,17 @@ def get_package_version(package):
         package.output.warning(f"Couldn't determine version number: {inst}")
         return None
 
+def is_mingw(pkg):
+    # The MSYS2 profile (os.subsystem=msys2) builds with the clang from the MSYS2 MinGW-w64 environment (UCRT64)
+    return pkg.settings.get_safe("os.subsystem") == "msys2"
+
 def configure_windows_host(pkg, autotools):
-    if pkg.settings.os == "Windows":
+    if is_mingw(pkg):
+        # The "windows" target of gnustep-make is for MSVC (it links the MSVC CRT and uses lld-link options to build
+        # DLLs), which doesn't work with MinGW's linker. Use the MinGW target instead.
+        autotools.configure_args.append("--host=x86_64-w64-mingw32")
+        autotools.configure_args.append("--target=x86_64-w64-mingw32")
+    elif pkg.settings.os == "Windows":
         # On Windows, force targetting native Windows, even when building in an MSYS2 shell (we're somewhat cross-compiling
         # from MSYS2 to native Windows, even though we're using the _native_ tooling within MSYS2).
         # If these variables are not set, gnustep-make will include -lm in the libs used when compiling, resulting in a
@@ -36,10 +45,15 @@ def configure_windows_host(pkg, autotools):
         autotools.configure_args.append("--host=x86_64-pc-windows")
         autotools.configure_args.append("--target=x86_64-pc-windows")
 
+def uses_external_msys2(pkg):
+    # With an external MSYS2 (e.g. the one the CI job runs in), its own tools are used, and not the ones from Conan
+    return bool(pkg.conf.get("tools.microsoft.bash:path", check_type=str))
+
 def configure_windows_pkgconf(pkg, env):
-    if pkg.settings.os == "Windows":
-        # The copy of MSYS2 in conancentral doesn't include pkg-config, but we acquired it as a build
-        # tool, so use that
+    # The copy of MSYS2 in conancentral doesn't include pkg-config, but we acquired it as a build tool (see
+    # windows_build_requirements), so use that. An external MSYS2 brings its own pkgconf, which also knows where
+    # the other MSYS2 libraries (e.g. curl) live.
+    if pkg.settings.os == "Windows" and not uses_external_msys2(pkg):
         env.define("PKG_CONFIG", os.path.join(pkg.dependencies.build["pkgconf"].package_folder, "bin", "pkgconf.exe"))
 
 def msys_path(pkg, path):
@@ -74,7 +88,7 @@ def windows_build_requirements(pkg):
     # Require a MSYS2 shell on Windows (for Autotools support)
     if pkg.settings.os == "Windows":
         pkg.win_bash = True
-        if not pkg.conf.get("tools.microsoft.bash:path", check_type=str):
+        if not uses_external_msys2(pkg):
             pkg.tool_requires("msys2/cci.latest")
             pkg.tool_requires("pkgconf/[>=2.2]")
 

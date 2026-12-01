@@ -2,7 +2,7 @@ from conan import ConanFile
 from conan.tools.gnu import Autotools, AutotoolsDeps, AutotoolsToolchain, PkgConfig, PkgConfigDeps
 from conan.tools.files import get, apply_conandata_patches, copy, rmdir, mkdir, save, load
 from conan.tools.build import cross_building
-from conan.tools.env import VirtualRunEnv
+from conan.tools.env import Environment, VirtualRunEnv
 
 import os
 import yaml
@@ -35,7 +35,9 @@ class GnustepBaseRecipe(ConanFile):
     def requirements(self):
         if self.options.objc_runtime == "ng":
             self.requires("libobjc2/[^2.2.1]")
-            self.requires("libdispatch/[^6.4.0]")
+            # Foundation.h includes dispatch/dispatch.h, so the headers (and the defines libdispatch needs consumers to set)
+            # have to propagate to the packages which use gnustep-base
+            self.requires("libdispatch/[^6.4.0]", transitive_headers=True, transitive_libs=True)
 
         self.requires("libffi/3.4.8")
         self.requires("libxml2/2.15.4")
@@ -92,7 +94,8 @@ class GnustepBaseRecipe(ConanFile):
         # in build failures.
         tc.configure_args.append("--srcdir=.")
 
-        if self.options.objc_runtime == "ng":
+        if self.options.objc_runtime == "ng" and self.settings.os != "Windows":
+            # ELF only; the lld MinGW driver (clang in MSYS2) rejects --rpath-link as an unknown argument
             libdispatch_package_folder = self.dependencies["libdispatch"].package_folder
             env.append("LDFLAGS", f"-Wl,-rpath-link={libdispatch_package_folder}/libs/")
 
@@ -159,8 +162,18 @@ class GnustepBaseRecipe(ConanFile):
             self, "share/GNUstep/Makefiles/Additional/base.make")
 
         # Extract compiler options, and cache them for use by package_info
-        pkg_config_path = self.python_requires["gnustep-helpers"].module.msys_path(self, os.path.join(self.package_folder, "lib", "pkgconfig"))
-        pkg_config = PkgConfig(self, "gnustep-base", pkg_config_path)
+        pc_dir = os.path.join(self.package_folder, "lib", "pkgconfig")
+        pc_env = Environment()
+        if self.python_requires["gnustep-helpers"].module.is_mingw(self):
+            # On MSYS2, Conan runs commands in a login shell, which resets PKG_CONFIG_PATH (the one set by PkgConfig below)
+            # to the MSYS2 prefix. It leaves PKG_CONFIG_LIBDIR alone, so use that to find the .pc file.
+            pc_env.define("PKG_CONFIG_LIBDIR", pc_dir)
+
+        with pc_env.vars(self).apply():
+            pkg_config = PkgConfig(self, "gnustep-base", self.python_requires["gnustep-helpers"].module.msys_path(self, pc_dir))
+            # PkgConfig runs pkg-config when the properties are accessed, so read them while the environment is applied
+            pc_cflags = pkg_config.cflags
+            pc_defines = pkg_config.defines
 
         pc_data = {
             "cflags": [],
@@ -169,7 +182,7 @@ class GnustepBaseRecipe(ConanFile):
 
         cflags = ["-fexceptions", "-fobjc-exceptions", "-fobjc-runtime=", "-fblocks"]
         for cflag in cflags:
-            value = next((x for x in pkg_config.cflags if x.startswith(cflag)),None)
+            value = next((x for x in pc_cflags if x.startswith(cflag)),None)
             if value:
                 pc_data["cflags"].append(value)
 
@@ -177,7 +190,7 @@ class GnustepBaseRecipe(ConanFile):
         # such as NDEBUG or GSWARN and GSDIAGNOSE from being exported here; the user should be in control of those.
         defines = ["GNUSTEP_RUNTIME", "_NONFRAGILE_ABI", "GNUSTEP_BASE_LIBRARY", "GNUSTEP_WITH_DLL", "_NATIVE_OBJC_EXCEPTIONS"]
         for define in defines:
-            value = next((x for x in pkg_config.defines if x.startswith(define)),None)
+            value = next((x for x in pc_defines if x.startswith(define)),None)
             if value:
                 pc_data["defines"].append(value)
 

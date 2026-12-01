@@ -1,0 +1,27 @@
+[settings]
+arch=x86_64
+build_type=Release
+
+compiler=clang
+compiler.cppstd=17
+compiler.version=23
+compiler.libcxx=libstdc++11
+os=Windows
+os.subsystem = msys2
+
+[platform_requires]
+# Use the OpenSSL and curl which ship with MSYS2 (see the pacman packages in the CI workflow) instead of building
+# them. The openssl recipe picks the MSVC target when the compiler is clang, which doesn't work in MSYS2.
+# openssl has to be listed too, because gnustep-base requires it explicitly. The versions must satisfy the
+# requirements of gnustep-base.
+libcurl/8.23.0
+openssl/3.6.5
+
+[conf]
+tools.cmake.cmaketoolchain:generator=Ninja
+tools.build:compiler_executables={"c": "clang", "cpp": "clang++"}
+tools.build:sharedlinkflags=["-fuse-ld=lld"]
+tools.build:exelinkflags=["-fuse-ld=lld"]
+# Conan runs as a native Windows (MinGW) Python from the MSYS2 shell: commands which need bash (win_bash) are
+# wrapped in the MSYS2 UCRT64 bash. tools.microsoft.bash:path is set by CI, because it depends on where MSYS2 lives.
+tools.microsoft.bash:subsystem=msys2-ucrt64
