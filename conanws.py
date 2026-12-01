@@ -13,8 +13,8 @@ WINDOWS_ONLY_PACKAGES = {"gnustep-back", "gnustep-winuxtheme"}
 # macOS provides Foundation and AppKit natively, so the gnustep package is the only one which gets built there.
 MACOS_PACKAGES = {"gnustep"}
 
-# The MSYS2 build doesn't cover the whole stack yet; only the packages up to gnustep-base are built there.
-MSYS2_PACKAGES = {"libobjc2", "libdispatch", "gnustep-make", "gnustep-base"}
+# The MSYS2 build doesn't cover the whole stack yet; only the packages up to gnustep-gui are built there.
+MSYS2_PACKAGES = {"libobjc2", "libdispatch", "gnustep-make", "gnustep-base", "gnustep-gui"}
 
 # MSYSTEM is set by MSYS2 shells (e.g. UCRT64), which Conan inherits when it runs from there.
 IS_MSYS2 = bool(os.environ.get("MSYSTEM"))
