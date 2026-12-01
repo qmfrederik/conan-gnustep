@@ -73,9 +73,10 @@ class GnustepGuiRecipe(ConanFile):
         # On Windows, use a copy of pkgconf which ships via Conan
         self.python_requires["gnustep-helpers"].module.configure_windows_pkgconf(self, env)
 
-        if self.settings.os == "Windows":
-            # The Conan packages for libjpeg ship with a library named libjpeg.lib (as opposed to jpeg.lib);
-            # account for this by using -llibjpeg instead of -ljpeg.
+        if self.settings.os == "Windows" and self.settings.compiler.get_safe("runtime"):
+            # When building for MSVC (cl-like compilers), the Conan packages for libjpeg ship with a library named
+            # libjpeg.lib (as opposed to jpeg.lib); account for this by using -llibjpeg instead of -ljpeg.
+            # The MSYS2 build uses a GNU-like clang without a runtime setting, for which the library is named jpeg.
             # Another approach for fixing this would be to patch the upstream configure script to use pkgconfig
             # to find libjpeg.
             replace_in_file(
