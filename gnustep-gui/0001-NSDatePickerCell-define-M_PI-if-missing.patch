@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Wed, 2 Dec 2026 14:50:00 +0000
+Subject: [PATCH] NSDatePickerCell: define M_PI if the C library does not
+
+The Windows C runtime only defines M_PI when _USE_MATH_DEFINES is set before
+math.h is first included.  Use the same fallback as NSBezierPath.m and
+NSSliderCell.m.
+---
+ Source/NSDatePickerCell.m | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Source/NSDatePickerCell.m b/Source/NSDatePickerCell.m
+--- a/Source/NSDatePickerCell.m
++++ b/Source/NSDatePickerCell.m
+@@ -53,6 +53,10 @@
+ #import "AppKit/NSStringDrawing.h"
+ #import "AppKit/NSWindow.h"
+ #import "GNUstepGUI/GSTheme.h"
++
++#ifndef M_PI
++#define M_PI 3.1415926535897932384626434
++#endif
+ 
+ @interface NSDatePickerCell (Private)
+ - (void) _updateDateFormat;
+-- 
+2.50.1
+

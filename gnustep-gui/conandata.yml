@@ -1,10 +1,15 @@
 sources:
-  "0.32.0":
-    url: "https://github.com/gnustep/libs-gui/releases/download/gui-0_32_0/gnustep-gui-0.32.0.tar.gz"
-    sha256: "0c03a1b6313babd592ec58fcb825091f77eb27429a4ce4306ec3a7cfa7f9a1f6"
+  "0.33.0":
+    url: "https://github.com/gnustep/libs-gui/releases/download/gui-0_33_0/gnustep-gui-0.33.0.tar.gz"
+    sha256: "3d5e5c2662fa4794a6e244682f434a89895e14cf600fff1db4039e77bf2c1c9a"
     strip_root: true
 
 patches:
-  - patch_file: "0001-Mark-PACKAGE_SCOPE-as-public-on-Windows.patch"
-  - patch_file: "0001-Only-include-unistd.h-if-it-exists.patch"
-  - patch_file: "0003-Fall-back-to-pkg-config-for-libpng.patch"
+  # M_PI is not defined by the Windows C runtime by default (not yet fixed upstream)
+  - patch_file: "0001-NSDatePickerCell-define-M_PI-if-missing.patch"
+  # Windows doesn't ship with unistd.h (not yet fixed upstream)
+  - patch_file: "0002-NSDataLinkManager-only-include-unistd.h-if-it-exists.patch"
+  # Use the ICU which ships with Windows 10, like gnustep-base
+  - patch_file: "0003-Use-the-ICU-bundled-with-Windows-10.patch"
+  # Backends (gnustep-back) subclass GSFontAssetInstaller, so it has to be exported from the DLL (not yet fixed upstream)
+  - patch_file: "0004-Export-GSFontAssetInstaller-from-the-DLL-on-Windows.patch"

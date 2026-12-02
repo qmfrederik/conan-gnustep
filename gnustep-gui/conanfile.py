@@ -8,7 +8,7 @@ import os
 
 class GnustepGuiRecipe(ConanFile):
     name = "gnustep-gui"
-    version = "0.32.0"
+    version = "0.33.0"
     if os.getenv("CI"):
         revision_mode = "scm"
     package_type = "library"
@@ -32,7 +32,7 @@ class GnustepGuiRecipe(ConanFile):
         apply_conandata_patches(self)
 
     def requirements(self):
-        self.requires("gnustep-base/[^1.31.1]")
+        self.requires("gnustep-base/[^1.32.0]")
         self.requires("libjpeg/[>=9e]")
         self.requires("libtiff/[^4.7.0]")
         self.requires("libpng/[^1.6.50]")
@@ -101,7 +101,13 @@ class GnustepGuiRecipe(ConanFile):
 
     def package(self):
         autotools = Autotools(self)
-        autotools.install()
+
+        # gnustep-gui 0.33 runs the GSspell it just built to register the spell checker languages after installing.
+        # That doesn't work when packaging: gnustep-gui's shared library can't be found when running GSspell, and the
+        # languages would be registered with the GNUstep installation of the build machine, not with the package
+        # (https://github.com/gnustep/libs-gui/issues/1045).
+        # The gui makefiles only use CROSS_COMPILING to skip such steps (GSspell, make_services).
+        autotools.install(args=["CROSS_COMPILING=yes"])
 
         # Make install copies the additional makefiles into $DESTDIR/${gnustep_make_package_folder}/share/GNUstep/Makefiles/,
         # but gnustep_make_package_folder is a fully qualified path (/home/user/.conan/p/b/{package}/p/share/GNUstep/Makefiles/);

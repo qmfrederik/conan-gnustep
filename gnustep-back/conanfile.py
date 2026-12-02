@@ -7,7 +7,7 @@ import os
 
 class GnustepBackRecipe(ConanFile):
     name = "gnustep-back"
-    version = "0.32.0"
+    version = "0.33.0"
     if os.getenv("CI"):
         revision_mode = "scm"
     package_type = "library"
@@ -31,7 +31,7 @@ class GnustepBackRecipe(ConanFile):
         apply_conandata_patches(self)
 
     def requirements(self):
-        self.requires("gnustep-gui/[^0.32.0]")
+        self.requires("gnustep-gui/[^0.33.0]")
         self.requires("freetype/[^2.13.2]")
         self.requires("cairo/1.18.4")
         self.requires("expat/2.8.5")

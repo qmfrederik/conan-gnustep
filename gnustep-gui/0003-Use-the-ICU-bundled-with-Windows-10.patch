@@ -1,0 +1,156 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Wed, 2 Dec 2026 15:20:00 +0000
+Subject: [PATCH] Use the ICU which is bundled with Windows 10
+
+Like gnustep-base, fall back to the ICU DLL which ships with Windows 10 (icu.h,
+-licu) when icu-config and pkg-config can't find an ICU installation.  It has no
+unicode/*.h headers, so GSCharacterPanel includes icu.h instead.
+
+Only pass the -licui18n -licuuc -licudata -lm fallback to the linker if linking
+with them worked, instead of always.  Otherwise, linking libgnustep-gui fails when
+no ICU is available.
+---
+diff --git a/configure.ac b/configure.ac
+--- a/configure.ac
++++ b/configure.ac
+@@ -530,6 +530,23 @@ AS_IF([test "x$enable_icu" = "xyes"], [
+       HAVE_ICU=1)], [HAVE_ICU=0])
+   fi
+ 
++  # If nothing else was found, check for the ICU bundled with Windows 10
++  if test $HAVE_ICU = 0; then
++    case "$target_os" in
++      mingw*|windows)
++        old_LIBS="$LIBS"
++        LIBS="-licu $LIBS"
++        AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <icu.h>]], [[udat_countAvailable();]])],[HAVE_ICU=1],[HAVE_ICU=0])
++        LIBS="$old_LIBS"
++        if test $HAVE_ICU = 1; then
++          ICU_LIBS=-licu
++          AC_DEFINE([HAVE_ICU_H], [1], [Define to 1 if you have the <icu.h> header file.])
++          AC_MSG_NOTICE([Using system-provided ICU DLL (requires Windows 10 version 1903 or later)])
++        fi
++      ;;
++    esac
++  fi
++
+   if test $HAVE_ICU = 0; then
+     HAVE_ICU=0;
+     AS_MESSAGE([checking for libicu (icu-config disabled)...])
+@@ -540,7 +557,9 @@ AS_IF([test "x$enable_icu" = "xyes"], [
+     LDFLAGS="$LDFLAGS $LIBS $ICU_LDFLAGS -licui18n -licuuc -licudata -lm"
+     AC_LINK_IFELSE([AC_LANG_PROGRAM([[]], [[]])],[HAVE_ICU=1],[HAVE_ICU=0]);
+     LDFLAGS="$saved_LDFLAGS";
+-    ICU_LIBS="-licui18n -licuuc -licudata -lm" 
++    if test $HAVE_ICU = 1; then
++      ICU_LIBS="-licui18n -licuuc -licudata -lm"
++    fi
+   fi
+ 
+     
+diff --git a/configure b/configure
+--- a/configure
++++ b/configure
+@@ -6576,6 +6576,47 @@ done
+ fi
+   fi
+ 
++  # If nothing else was found, check for the ICU bundled with Windows 10
++  if test $HAVE_ICU = 0; then
++    case "$target_os" in #(
++  mingw*|windows) :
++        old_LIBS="$LIBS"
++        LIBS="-licu $LIBS"
++        cat confdefs.h - <<_ACEOF >conftest.$ac_ext
++/* end confdefs.h.  */
++#include <icu.h>
++int
++main (void)
++{
++udat_countAvailable();
++  ;
++  return 0;
++}
++_ACEOF
++if ac_fn_c_try_link "$LINENO"
++then :
++  HAVE_ICU=1
++else case e in #(
++  e) HAVE_ICU=0 ;;
++esac
++fi
++rm -f core conftest.err conftest.$ac_objext conftest.beam \
++    conftest$ac_exeext conftest.$ac_ext
++        LIBS="$old_LIBS"
++        if test $HAVE_ICU = 1; then
++          ICU_LIBS=-licu
++
++printf '%s\n' "#define HAVE_ICU_H 1" >>confdefs.h
++
++          { printf '%s\n' "$as_me:${as_lineno-$LINENO}: Using system-provided ICU DLL (requires Windows 10 version 1903 or later)" >&5
++printf '%s\n' "$as_me: Using system-provided ICU DLL (requires Windows 10 version 1903 or later)" >&6;}
++        fi
++       ;; #(
++  *) :
++     ;;
++esac
++  fi
++
+   if test $HAVE_ICU = 0; then
+     HAVE_ICU=0;
+     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for libicu (icu-config disabled)..." >&5
+@@ -6606,7 +6647,9 @@ fi
+ rm -f core conftest.err conftest.$ac_objext conftest.beam \
+     conftest$ac_exeext conftest.$ac_ext;
+     LDFLAGS="$saved_LDFLAGS";
+-    ICU_LIBS="-licui18n -licuuc -licudata -lm"
++    if test $HAVE_ICU = 1; then
++      ICU_LIBS="-licui18n -licuuc -licudata -lm"
++    fi
+   fi
+ 
+ 
+diff --git a/Headers/Additions/GNUstepGUI/config.h.in b/Headers/Additions/GNUstepGUI/config.h.in
+--- a/Headers/Additions/GNUstepGUI/config.h.in
++++ b/Headers/Additions/GNUstepGUI/config.h.in
+@@ -30,6 +30,9 @@
+ /* Define to 1 if you have the 'GifQuantizeBuffer' function. */
+ #undef HAVE_GIFQUANTIZEBUFFER
+ 
++/* Define to 1 if you have the <icu.h> header file. */
++#undef HAVE_ICU_H
++
+ /* Have ImageMagick */
+ #undef HAVE_IMAGEMAGICK
+ 
+diff --git a/Source/GSCharacterPanel.m b/Source/GSCharacterPanel.m
+--- a/Source/GSCharacterPanel.m
++++ b/Source/GSCharacterPanel.m
+@@ -51,9 +51,14 @@
+ 
+ @end
+ 
++#if (defined(HAVE_UNICODE_UCHAR_H) && defined(HAVE_UNICODE_USTRING_H)) \
++  || defined(HAVE_ICU_H)
+ #if defined(HAVE_UNICODE_UCHAR_H) && defined(HAVE_UNICODE_USTRING_H)
+ #include <unicode/uchar.h>
+ #include <unicode/ustring.h>
++#else
++#include <icu.h>
++#endif
+ 
+ /*
+  * Define TRUE/FALSE to be used with UBool parameters, as these are no longer
+@@ -376,7 +381,7 @@ static NSIndexSet *CodepointsWithNameContainingSubstring(NSString *str)
+ 
+ @end
+ 
+-#else // !(defined(HAVE_UNICODE_UCHAR_H) && defined(HAVE_UNICODE_USTRING_H))
++#else // !(ICU headers available)
+ 
+ @implementation GSCharacterPanel
+ 
+-- 
+2.50.1
+

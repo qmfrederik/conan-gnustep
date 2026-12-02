@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Wed, 2 Dec 2026 16:10:00 +0000
+Subject: [PATCH] Export GSFontAssetInstaller from the DLL on Windows
+
+GSFontAssetInstaller is subclassed and used by the backends (e.g.
+FCFontAssetInstaller and CairoContext in gnustep-back), but it isn't
+declared with APPKIT_EXPORT_CLASS like the other classes which are shared
+with the backends.  On Windows, the class is then not exported from the
+gnustep-gui DLL and linking the backend fails with
+"undefined symbol: $_OBJC_CLASS_GSFontAssetInstaller".
+---
+diff --git a/Headers/Additions/GNUstepGUI/GSFontAssetInstaller.h b/Headers/Additions/GNUstepGUI/GSFontAssetInstaller.h
+--- a/Headers/Additions/GNUstepGUI/GSFontAssetInstaller.h
++++ b/Headers/Additions/GNUstepGUI/GSFontAssetInstaller.h
+@@ -25,9 +25,11 @@
+ #ifndef GSFONTASSETINSTALLER_H
+ #define GSFONTASSETINSTALLER_H
+ 
+ #import <Foundation/NSObject.h>
++#import <AppKit/AppKitDefines.h>
+ 
++APPKIT_EXPORT_CLASS
+ @interface GSFontAssetInstaller : NSObject
+ 
+ + (GSFontAssetInstaller *) sharedFontInstaller;
+ + (void) setDefaultClass: (Class)cls;
+-- 
+2.50.1
+
