@@ -1,25 +1,12 @@
 sources:
-  "1.31.1":
-    url: "https://github.com/gnustep/libs-base/releases/download/base-1_31_1/gnustep-base-1.31.1.tar.gz"
-    sha256: "e7546f1c978a7c75b676953a360194a61e921cb45a4804497b4f346a460545cd"
+  "1.32.0":
+    url: "https://github.com/gnustep/libs-base/releases/download/base-1_32_0/gnustep-base-1.32.0.tar.gz"
+    sha256: "65222e80a9f2afec40da2f1080f0c66a65a065706398ad6d87a0f7c127ca629e"
     strip_root: true
 
 patches:
-  # These patches are maintained at https://github.com/qmfrederik/libs-base/tree/base-1_31_1-PACKAGE
-  - patch_file: "0001-Support-libcurl-7.61.patch"
-  - patch_file: "0002-expose-declarations-in-NSDebug.h-even-when-NDEBUG-is.patch"
-  - patch_file: "0003-Use-PKG_CONFIG-to-invoke-pkg-config.patch"
-  - patch_file: "0004-Fix-NSNotFound-definition-to-use-NSInteger-type-494.patch"
   - patch_file: "0005-Locate-GNUstep-system-paths-relative-to-the-library.patch"
-  # Fixes for clang 22 compatibility (missing casts)
-  - patch_file: "0006-workaround-for-clang-bug-issue-589.patch"
-  - patch_file: "0007-Update-NSTimeZone.m.patch"
+  # Must be applied after 0005 (line numbers)
   - patch_file: "0008-Add-GNUSTEP_EXTRA_LIBRARY_PATHS.patch"
-  # Fixes for clang 23 compatibility
-  - patch_file: "0009-GSScheduledBlock-_block-instead-of-BLOCK_SCOPE-GSSch.patch"
-  # zlib's import library is named zdll/zlib on Windows, not z
-  - patch_file: "0010-Use-pkg-config-for-zlib.patch"
-  # Work around a clang 23 miscompile of GSPrivateFormat (backport of https://github.com/gnustep/libs-base/pull/856)
-  - patch_file: "0011-Work-around-clang-23-miscompile-of-GSPrivateFormat.patch"
-  # GetDynamicTimeZoneInformation (see 0007) takes a DYNAMIC_TIME_ZONE_INFORMATION; clang 23 rejects the mismatch
-  - patch_file: "0012-Use-DYNAMIC_TIME_ZONE_INFORMATION-on-Windows.patch"
+  # The Windows C runtime has no strtok_r (not yet fixed upstream)
+  - patch_file: "0013-NSHost-use-strtok_s-on-Windows.patch"
