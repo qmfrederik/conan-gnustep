@@ -14,8 +14,8 @@ class TestPackageConan(ConanFile):
 
     def requirements(self):
         self.requires(self.tested_reference_str)
-        self.requires("gnustep-base/[^1.31.1]")
-        self.requires("gnustep-gui/[^0.32.0]")
+        self.requires("gnustep-base/[^1.32.0]")
+        self.requires("gnustep-gui/[^0.33.0]")
 
         if self.options.objc_runtime == "ng":
             self.requires("libobjc2/[^2.2.1]")

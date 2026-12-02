@@ -38,8 +38,8 @@ class GnustepRecipe(ConanFile):
         # Depend on gnustep-base, gnustep-gui and libobjc2, and mark both the headers and libs as transitive.
         # This will ensure that any package which requires this gnustep package will automatically be able to
         # include the gnustep-base, gnustep-gui and libobj2 headers, and automatically link with these libraries.
-        self.requires("gnustep-base/[^1.31.1]", transitive_headers=True, transitive_libs=True)
-        self.requires("gnustep-gui/[^0.32.0]", transitive_headers=True, transitive_libs=True)
+        self.requires("gnustep-base/[^1.32.0]", transitive_headers=True, transitive_libs=True)
+        self.requires("gnustep-gui/[^0.33.0]", transitive_headers=True, transitive_libs=True)
         
         if self.options.objc_runtime == "ng":
             self.requires("libobjc2/[^2.2.1]", transitive_headers=True, transitive_libs=True)

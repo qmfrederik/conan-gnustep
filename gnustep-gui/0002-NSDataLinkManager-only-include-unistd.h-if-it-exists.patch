@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Wed, 2 Dec 2026 14:55:00 +0000
+Subject: [PATCH] NSDataLinkManager: only include unistd.h if it exists
+
+Windows doesn't ship with unistd.h.  Use the same HAVE_UNISTD_H guard as
+NSWorkspace.m and tiff.m.
+---
+ Source/NSDataLinkManager.m | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Source/NSDataLinkManager.m b/Source/NSDataLinkManager.m
+--- a/Source/NSDataLinkManager.m
++++ b/Source/NSDataLinkManager.m
+@@ -44,7 +44,9 @@
+ #import <sys/inotify.h>
+ #endif
+ 
++#if defined(HAVE_UNISTD_H)
+ #import <unistd.h>
++#endif
+ #import <fcntl.h>
+ 
+ #import "GSFastEnumeration.h"
+-- 
+2.50.1
+

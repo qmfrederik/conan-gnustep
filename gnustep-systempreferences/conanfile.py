@@ -31,7 +31,7 @@ class GnustepSystemPreferencesRecipe(ConanFile):
         apply_conandata_patches(self)
 
     def requirements(self):
-        self.requires("gnustep-gui/[^0.32.0]")
+        self.requires("gnustep-gui/[^0.33.0]")
         self.tool_requires("gnustep-make/[^2.9.3]")
 
     def build_requirements(self):
