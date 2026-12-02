@@ -13,3 +13,9 @@ patches:
   - patch_file: "0003-Use-the-ICU-bundled-with-Windows-10.patch"
   # Backends (gnustep-back) subclass GSFontAssetInstaller, so it has to be exported from the DLL (not yet fixed upstream)
   - patch_file: "0004-Export-GSFontAssetInstaller-from-the-DLL-on-Windows.patch"
+  # Refit automatically sized table columns after changes and when the viewport is wider (https://github.com/gnustep/libs-gui/pull/1054)
+  - patch_file: "0005-Fix-table-column-autoresizing.patch"
+  # Bezeled search fields paint their interior like the macOS rounded bezel, ignoring drawsBackground (https://github.com/gnustep/libs-gui/pull/1053)
+  - patch_file: "0006-NSSearchFieldCell-paint-bezeled-interior.patch"
+  # Closed pop-up buttons show only the title, as in Cocoa: no check mark, and no room reserved for it (https://github.com/gnustep/libs-gui/pull/1052)
+  - patch_file: "0007-NSPopUpButtonCell-no-state-image-in-closed-button.patch"
