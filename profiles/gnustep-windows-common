@@ -29,7 +29,10 @@ os=Windows
 
 [conf]
 tools.cmake.cmaketoolchain:generator=Ninja
-tools.gnu:pkg_config=pkgconf
+
+{% for ref in gnustep_refs %}
+{{ ref }}:tools.gnu:pkg_config=pkgconf
+{% endfor %}
 
 # Use Clang for GNUstep-related applications, but keep MSVC for everything else.
 {% for ref in gnustep_refs %}

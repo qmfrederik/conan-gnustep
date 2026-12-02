@@ -8,3 +8,4 @@ patches:
   - patch_file: "0001-Use-_wfopen-on-WIN32-too.patch"
   - patch_file: "0001-back-winlib-fix-the-dash-pattern-type-in-the-win32-g.patch"
   - patch_file: "0001-Don-t-link-with-libm-on-Windows.patch"
+  - patch_file: "0001-back-cairo-give-cairo-a-UTF-8-filename-for-PS-and-PD.patch"
