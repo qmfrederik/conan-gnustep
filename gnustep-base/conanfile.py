@@ -9,7 +9,7 @@ import yaml
 
 class GnustepBaseRecipe(ConanFile):
     name = "gnustep-base"
-    version = "1.31.1"
+    version = "1.32.0"
     if os.getenv("CI"):
         revision_mode = "scm"
     package_type = "library"

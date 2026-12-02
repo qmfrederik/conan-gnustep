@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Wed, 2 Dec 2026 13:30:00 +0000
+Subject: [PATCH] NSHost: use strtok_s when strtok_r is not available on
+ Windows
+
+The Windows C runtime does not provide strtok_r, but strtok_s has the same
+signature and semantics.  Without a declaration, clang 23 rejects the implicit
+function declaration.
+---
+ Source/NSHost.m | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/Source/NSHost.m b/Source/NSHost.m
+index e27d761..198e75f 100644
+--- a/Source/NSHost.m
++++ b/Source/NSHost.m
+@@ -86,6 +86,12 @@ extern int WSAAPI inet_pton(int , const char *, void *);
+ #include <arpa/inet.h>
+ #endif /* !_WIN32 */
+ 
++#if defined(_WIN32) && !defined(HAVE_STRTOK_R)
++/* The Windows C runtime has no strtok_r, but its strtok_s is equivalent.
++ */
++#define	strtok_r	strtok_s
++#endif
++
+ //#undef	HAVE_RESOLV_H
+ //#undef	HAVE_GETHOSTBYNAME_R
+ //#undef	HAVE_GETADDRINFO
+-- 
+2.50.1
+

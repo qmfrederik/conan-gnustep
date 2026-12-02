@@ -3,7 +3,7 @@ Subject: [PATCH] Locate the GNUstep system paths relative to the gnustep-base li
 ---
 --- a/Source/NSPathUtilities.m
 +++ b/Source/NSPathUtilities.m
-@@ -899,6 +899,53 @@
+@@ -1047,6 +1047,53 @@ addDefaults(NSString *defs, NSMutableDictionary *conf)
      }
  }
  
@@ -57,8 +57,8 @@ Subject: [PATCH] Locate the GNUstep system paths relative to the gnustep-base li
  GS_DECLARE NSMutableDictionary*
  GNUstepConfig(NSDictionary *newConfig)
  {
-@@ -1018,6 +1065,12 @@
- 		  ParseConfigurationFile(file, conf, nil);
+@@ -1213,6 +1260,12 @@ GNUstepConfig(NSDictionary *newConfig)
+ 		    }
  		}
  
 +	      /* An explicit GNUSTEP_CONFIG_FILE always wins. */
