@@ -1,0 +1,35 @@
+Subject: [PATCH] Provide Windows table selection colors
+
+GNUstep's table drawing requests highlightedTableRowBackgroundColor and
+highlightedTableRowTextColor through colorNamed:state:, rather than the
+system color list returned by colors. WinUXTheme provides neither extra
+color, and GNUstep gui 0.33.0 falls back to a white selection background.
+
+Supply the Windows highlight background and matching text color, keeping
+the inherited lookup for all other colors and states.
+
+diff --git a/WinUXTheme.m b/WinUXTheme.m
+--- a/WinUXTheme.m
++++ b/WinUXTheme.m
+@@ -71,6 +71,21 @@
+   [[[NSApp mainMenu] window] orderOut: self];
+ }
+ 
++- (NSColor *) colorNamed: (NSString *)name
++                  state: (GSThemeControlState)state
++{
++  if (state == GSThemeNormalState)
++    {
++      if ([name isEqualToString: @"highlightedTableRowBackgroundColor"])
++        return Win32ToGSColor(COLOR_HIGHLIGHT);
++
++      if ([name isEqualToString: @"highlightedTableRowTextColor"])
++        return Win32ToGSColor(COLOR_HIGHLIGHTTEXT);
++    }
++
++  return [super colorNamed: name state: state];
++}
++
+ - (NSColorList*) colors
+ {
+   static NSColorList *colors = nil;

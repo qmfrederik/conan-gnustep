@@ -1,0 +1,22 @@
+Subject: [PATCH] Show a down arrow on combo boxes
+
+GNUstep gui maps NSComboArrow to the theme image GSComboArrow. The theme
+does not provide it, so the image falls back to the library's
+common_ComboBoxEllipsis ("...") instead of the down arrow used by macOS
+and native Windows combo boxes.
+
+Map GSComboArrow to the theme's existing common_ArrowDown image.
+
+diff --git a/WinUXThemeInfo.plist b/WinUXThemeInfo.plist
+--- a/WinUXThemeInfo.plist
++++ b/WinUXThemeInfo.plist
+@@ -18,6 +18,9 @@
+ 	GSScrollerButtonsOffset = 0;
+ 	GSScrollViewNoInnerBorder = YES;
+   };
++  GSThemeImages = {
++	GSComboArrow = common_ArrowDown;
++  };
+   GSThemeVersion = 0.1;
+ }
+ 

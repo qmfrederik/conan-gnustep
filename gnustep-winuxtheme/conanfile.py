@@ -1,7 +1,7 @@
 from conan import ConanFile
 from conan.errors import ConanInvalidConfiguration
 from conan.tools.gnu import Autotools, AutotoolsDeps, AutotoolsToolchain, PkgConfigDeps
-from conan.tools.files import get, copy
+from conan.tools.files import get, copy, apply_conandata_patches
 from conan.tools.build import cross_building
 from conan.tools.env import VirtualRunEnv
 import os
@@ -20,6 +20,7 @@ class GnustepWinUXThemeRecipe(ConanFile):
     settings = "os", "compiler", "build_type", "arch"
     options = {"objc_runtime": ["gnu", "ng"]}
     default_options = {"objc_runtime": "ng"}
+    exports_sources = "*.patch"
     python_requires = "gnustep-helpers/0.3"
 
     def init(self):
@@ -32,6 +33,7 @@ class GnustepWinUXThemeRecipe(ConanFile):
 
     def source(self):
         get(self, **sorted(self.conan_data["sources"].values())[0])
+        apply_conandata_patches(self)
 
     def requirements(self):
         self.requires("gnustep-gui/[^0.33.0]")

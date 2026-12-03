@@ -3,3 +3,11 @@ sources:
     url: "https://github.com/gnustep/plugins-themes-WinUXTheme/archive/92ab1fb034ce8b8be82441730d4b843eda708b6e.tar.gz"
     sha256: "21c3cb94ac335e8c0f9634f3edd8fb7e674b1ffaaeb62c75adff360148f58ffc"
     strip_root: true
+
+patches:
+  # Supply native Windows table selection colors instead of the white fallback (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/14)
+  - patch_file: "0001-Provide-Windows-table-selection-colors.patch"
+  # Draw rounded push button bezels inside the theme's button margins, as Cocoa does (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/16)
+  - patch_file: "0002-Inset-rounded-push-button-bezel.patch"
+  # Map GSComboArrow to the theme's down arrow instead of the GNUstep ellipsis fallback (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/15)
+  - patch_file: "0003-Show-a-down-arrow-on-combo-boxes.patch"
