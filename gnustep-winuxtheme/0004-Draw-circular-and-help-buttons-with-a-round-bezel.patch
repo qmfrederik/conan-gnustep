@@ -1,0 +1,35 @@
+Subject: [PATCH] Draw circular and help buttons with a round bezel
+
+Cocoa draws NSCircularBezelStyle and NSHelpButtonBezelStyle buttons as
+round bezels around an icon or a single character. Windows has no native
+round push button, but -drawButton:in:view:style:state: drew BP_PUSHBUTTON
+for every bezel style, so these buttons showed a rectangular push button
+behind their icon (e.g. an NSInfo image button).
+
+Let GSTheme draw the round bezel for these two styles, as it already does
+when visual styles are not active.
+
+diff --git a/WinNSButton.m b/WinNSButton.m
+--- a/WinNSButton.m
++++ b/WinNSButton.m
+@@ -92,6 +92,20 @@ static NSRect _BezelFrameForButtonFrame(WinUXTheme *theme, NSRect frame,
+ {
+   frame = _BezelFrameForButtonFrame(self, frame, cell, view, style);
+ 
++  /* Cocoa draws circular and help buttons as round bezels. Windows has no
++   * native round push button, and BP_PUSHBUTTON would draw a rectangle
++   * around the button's icon or character, so let GSTheme draw them.
++   */
++  if (style == NSCircularBezelStyle || style == NSHelpButtonBezelStyle)
++    {
++      [super drawButton: frame
++		     in: cell
++		   view: view
++		  style: style
++		  state: state];
++      return;
++    }
++
+   if(!IsThemeActive())
+     {
+       [super drawButton: frame

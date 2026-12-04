@@ -19,3 +19,5 @@ patches:
   - patch_file: "0006-NSSearchFieldCell-paint-bezeled-interior.patch"
   # Closed pop-up buttons show only the title, as in Cocoa: no check mark, and no room reserved for it (https://github.com/gnustep/libs-gui/pull/1052)
   - patch_file: "0007-NSPopUpButtonCell-no-state-image-in-closed-button.patch"
+  # Alternating row stripes continue below the last row and follow each row's own rect, also in tables without rows (https://github.com/gnustep/libs-gui/pull/1017)
+  - patch_file: "0008-GSTheme-keep-the-alternating-row-colors-below-the-last-row.patch"
