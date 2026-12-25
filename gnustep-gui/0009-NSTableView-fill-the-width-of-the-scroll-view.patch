@@ -1,0 +1,148 @@
+From 2c1b1dc7906fb3bee79f17b12bcdba79172049cf Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Fri, 25 Dec 2026 21:55:43 +0000
+Subject: [PATCH] NSTableView: fill the width of the enclosing scroll view
+
+A table was only as wide as its columns.  When they could not grow to the
+width of the scroll view, for example because of their maximum widths, the
+header and the alternating row colors stopped at the last column.  Make the
+table at least as wide as the visible area.  -columnAtPoint: still returns
+-1 past the last column, so guard the callers which did not expect that.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ Source/GSThemeDrawing.m | 15 +++++++++++++++
+ Source/NSOutlineView.m  |  2 +-
+ Source/NSTableView.m    | 37 ++++++++++++++++++++++++++++++++-----
+ 3 files changed, 48 insertions(+), 6 deletions(-)
+
+diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
+index 8d630c0..7c8b8e6 100644
+--- a/Source/GSThemeDrawing.m
++++ b/Source/GSThemeDrawing.m
+@@ -3208,6 +3208,21 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+         }
+       drawingRect.origin.x += width;
+     }
++
++  /* The table may be wider than its columns: continue the header to the end. */
++  if ([tableView numberOfColumns] > 0)
++    {
++      drawingRect = [tableHeaderView
++	headerRectOfColumn: [tableView numberOfColumns] - 1];
++      drawingRect.origin.x = NSMaxX(drawingRect);
++      drawingRect.size.width
++	= NSMaxX([tableHeaderView bounds]) - drawingRect.origin.x;
++      if (drawingRect.size.width > 0 && NSIntersectsRect(drawingRect, aRect))
++	{
++	  cell = AUTORELEASE([[NSTableHeaderCell alloc] initTextCell: @""]);
++	  [cell drawWithFrame: drawingRect inView: tableHeaderView];
++	}
++    }
+ }
+ 
+ - (void) drawPopUpButtonCellInteriorWithFrame: (NSRect)cellFrame
+diff --git a/Source/NSOutlineView.m b/Source/NSOutlineView.m
+index 68c96c5..3826c2c 100644
+--- a/Source/NSOutlineView.m
++++ b/Source/NSOutlineView.m
+@@ -954,7 +954,7 @@ static NSImage *unexpandable  = nil;
+   _clickedRow = [self rowAtPoint: location];
+   _clickedColumn = [self columnAtPoint: location];
+ 
+-  if (_clickedRow != -1
++  if (_clickedRow != -1 && _clickedColumn != -1
+       && [_tableColumns objectAtIndex: _clickedColumn] == _outlineTableColumn)
+     {
+       NSImage *image;
+diff --git a/Source/NSTableView.m b/Source/NSTableView.m
+index caadd56..91d9d90 100644
+--- a/Source/NSTableView.m
++++ b/Source/NSTableView.m
+@@ -3764,7 +3764,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
+ 	  return;
+ 	}
+ 
+-      if (![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
++      if (_clickedColumn < 0
++	  || ![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
+ 	{
+ 	  // Send double-action but don't edit
+ 	  [self _trackCellAtColumn: _clickedColumn
+@@ -3990,8 +3991,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
+ 		       * Can never get here from a dragging source
+ 		       * so they need to track in mouse up.
+ 		       */
+-		      NSCell *cell = [self preparedCellAtColumn: _clickedColumn
+-							    row: _clickedRow];
++		      NSCell *cell = (_clickedColumn < 0) ? nil
++			: [self preparedCellAtColumn: _clickedColumn
++						 row: _clickedRow];
+ 
+ 		      [self _trackCellAtColumn: _clickedColumn
+ 					   row: _clickedRow
+@@ -4564,7 +4566,11 @@ This method is deprecated, use -columnIndexesInRect:. */
+ 
+ - (NSInteger) columnAtPoint: (NSPoint)aPoint
+ {
+-  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO)
++  /* The table may be wider than its columns. */
++  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO
++      || _numberOfColumns == 0
++      || aPoint.x >= _columnOrigins[_numberOfColumns - 1]
++		     + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width])
+     {
+       return -1;
+     }
+@@ -4655,8 +4661,10 @@ This method is deprecated, use -columnIndexesInRect:. */
+ 	{
+ 	  return;
+ 	}
++      /* Measure from the end of the columns: the table may be wider. */
+       excess_width = NSMaxX([self convertRect: [_super_view bounds]
+-				     fromView: _super_view]) - NSMaxX(_bounds);
++				     fromView: _super_view])
++	- (_columnOrigins[_numberOfColumns - 1] + [lastColumn width]);
+       last_column_width = [lastColumn width] + excess_width;
+       // This will automatically retile the table
+       [lastColumn setWidth: last_column_width];
+@@ -4722,6 +4730,13 @@ This method is deprecated, use -columnIndexesInRect:. */
+   [self setFrame: _frame];
+ }
+ 
++- (void) viewDidMoveToSuperview
++{
++  [super viewDidMoveToSuperview];
++  /* The width depends on the clip view, which is only known now. */
++  [self tile];
++}
++
+ - (void) sizeToFit
+ {
+   NSTableColumn *tb;
+@@ -5052,6 +5067,16 @@ This method is deprecated, use -columnIndexesInRect:. */
+ 	  table_width += width;
+ 	}
+     }
++  /* As in Cocoa, a table in a scroll view is at least as wide as the visible
++     area, so the rows and the header fill it when the columns do not. */
++  if (_numberOfColumns > 0
++      && [_super_view respondsToSelector: @selector(documentVisibleRect)])
++    {
++      CGFloat visibleWidth;
++
++      visibleWidth = NSWidth([(NSClipView *)_super_view documentVisibleRect]);
++      table_width = MAX(table_width, visibleWidth);
++    }
+   /* + 1 for the last grid line */
+ 	table_height = [self _rowsHeight] + 1;
+   [self setFrameSize: NSMakeSize (table_width, table_height)];
+@@ -6435,6 +6460,8 @@ This method is deprecated, use -columnIndexesInRect:. */
+       _superview_width = visible_width;
+     }
+   [self setFrame:_frame];
++  /* The width follows the visible area, the header follows the width. */
++  [self tile];
+ }
+ 
+ 
