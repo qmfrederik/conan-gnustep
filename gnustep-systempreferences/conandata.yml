@@ -6,3 +6,5 @@ sources:
 
 patches:
   - patch_file: "0001-Export-NSPreferencePane-from-the-PreferencePanes-DLL.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/apps-systempreferences/pull/7"

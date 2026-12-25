@@ -5,19 +5,34 @@ sources:
     strip_root: true
 
 patches:
-  # M_PI is not defined by the Windows C runtime by default (not yet fixed upstream)
+  # M_PI is not defined by the Windows C runtime by default (merged upstream, not in 0.33.0)
   - patch_file: "0001-NSDatePickerCell-define-M_PI-if-missing.patch"
-  # Windows doesn't ship with unistd.h (not yet fixed upstream)
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1049"
+  # Windows doesn't ship with unistd.h (merged upstream, not in 0.33.0)
   - patch_file: "0002-NSDataLinkManager-only-include-unistd.h-if-it-exists.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1050"
   # Use the ICU which ships with Windows 10, like gnustep-base
   - patch_file: "0003-Use-the-ICU-bundled-with-Windows-10.patch"
-  # Backends (gnustep-back) subclass GSFontAssetInstaller, so it has to be exported from the DLL (not yet fixed upstream)
+    patch_type: "portability"
+  # Backends (gnustep-back) subclass GSFontAssetInstaller, so it has to be exported from the DLL (merged upstream, not in 0.33.0)
   - patch_file: "0004-Export-GSFontAssetInstaller-from-the-DLL-on-Windows.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1051"
   # Refit automatically sized table columns after changes and when the viewport is wider (https://github.com/gnustep/libs-gui/pull/1054)
   - patch_file: "0005-Fix-table-column-autoresizing.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1054"
   # Bezeled search fields paint their interior like the macOS rounded bezel, ignoring drawsBackground (https://github.com/gnustep/libs-gui/pull/1053)
   - patch_file: "0006-NSSearchFieldCell-paint-bezeled-interior.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1053"
   # Closed pop-up buttons show only the title, as in Cocoa: no check mark, and no room reserved for it (https://github.com/gnustep/libs-gui/pull/1052)
   - patch_file: "0007-NSPopUpButtonCell-no-state-image-in-closed-button.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1052"
   # Alternating row stripes continue below the last row and follow each row's own rect, also in tables without rows (https://github.com/gnustep/libs-gui/pull/1017)
   - patch_file: "0008-GSTheme-keep-the-alternating-row-colors-below-the-last-row.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1017"

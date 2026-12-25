@@ -6,4 +6,5 @@ sources:
 
 patches:
   - patch_file: "0001-Add-GNUSTEP_BUILD_ADDITIONAL_MAKEFILES.patch"
+    patch_type: "conan"
 
