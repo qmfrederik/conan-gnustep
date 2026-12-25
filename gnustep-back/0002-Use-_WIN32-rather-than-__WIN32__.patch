@@ -1,0 +1,24 @@
+From a7287dcfef6f8d788c0c5df13eb08f605f8f639b Mon Sep 17 00:00:00 2001
+From: Marcian Lytwyn <gna@advcsi.com>
+Date: Tue, 25 Oct 2016 20:42:54 +0000
+Subject: [PATCH] Use _WIN32 rather than __WIN32__ as that's not defined in
+ clang/MINGW64
+
+git-svn-id: svn+ssh://svn.gna.org/svn/gnustep/libs/back/branches/gnustep_testplant_branch@40178 72102866-910b-0410-8b05-ffd578937521
+---
+ Tools/gpbs.m | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Tools/gpbs.m b/Tools/gpbs.m
+index 5cf72511..e0d1f17c 100644
+--- a/Tools/gpbs.m
++++ b/Tools/gpbs.m
+@@ -1051,7 +1051,7 @@ - (id) init
+       /*
+        * Ensure that the OS pasteboard system is initialised.
+        */
+-#if defined(__WIN32__) || defined(__CYGWIN__)
++#if defined(_WIN32) || defined(__CYGWIN__)
+       xPbClass = NSClassFromString(@"Win32PbOwner");
+ #else      
+       xPbClass = NSClassFromString(@"XPbOwner");
