@@ -11,3 +11,5 @@ patches:
   - patch_file: "0002-Inset-rounded-push-button-bezel.patch"
   # Map GSComboArrow to the theme's down arrow instead of the GNUstep ellipsis fallback (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/15)
   - patch_file: "0003-Show-a-down-arrow-on-combo-boxes.patch"
+  # Draw circular and help buttons with GSTheme's round bezel instead of a native rectangular push button
+  - patch_file: "0004-Draw-circular-and-help-buttons-with-a-round-bezel.patch"
