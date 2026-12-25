@@ -6,7 +6,11 @@ sources:
 
 patches:
   - patch_file: "0005-Locate-GNUstep-system-paths-relative-to-the-library.patch"
+    patch_type: "portability"
   # Must be applied after 0005 (line numbers)
   - patch_file: "0008-Add-GNUSTEP_EXTRA_LIBRARY_PATHS.patch"
+    patch_type: "portability"
   # The Windows C runtime has no strtok_r (not yet fixed upstream)
   - patch_file: "0013-NSHost-use-strtok_s-on-Windows.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-base/pull/1002"
