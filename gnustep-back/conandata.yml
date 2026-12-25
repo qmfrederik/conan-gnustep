@@ -6,3 +6,6 @@ sources:
 
 patches:
   - patch_file: "0001-Don-t-link-with-libm-on-Windows.patch"
+  - patch_file: "0002-Use-_WIN32-rather-than-__WIN32__.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-back/pull/276"
