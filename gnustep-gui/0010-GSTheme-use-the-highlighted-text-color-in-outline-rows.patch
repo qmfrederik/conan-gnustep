@@ -1,0 +1,59 @@
+From 427e1a39ecba5e05ecb629d56a32fdbb0c14bbaa Mon Sep 17 00:00:00 2001
+From: Frederik Carlier <frederik.carlier@keysight.com>
+Date: Fri, 25 Dec 2026 22:25:40 +0000
+Subject: [PATCH] GSTheme: use the highlighted text color in outline rows
+
+A theme can supply highlightedTableRowTextColor for the text of selected
+rows.  -drawTableViewRow:clipRect:inView: applies it, but
+-drawOutlineViewRow:clipRect:inView: did not, so selected outline rows kept
+their normal text color on the highlighted background.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ Source/GSThemeDrawing.m | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
+index 7c8b8e6..f169695 100644
+--- a/Source/GSThemeDrawing.m
++++ b/Source/GSThemeDrawing.m
+@@ -3672,6 +3672,10 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+   NSRect drawingRect;
+   NSInteger i;
+   NSTableColumn *outlineTableColumn = [outlineView outlineTableColumn];
++  const BOOL rowSelected
++    = [[outlineView selectedRowIndexes] containsIndex: rowIndex];
++  NSColor *selectedTextColor = [self colorNamed: @"highlightedTableRowTextColor"
++					  state: GSThemeNormalState];
+ 
+   /* Using columnAtPoint: here would make it called twice per row per drawn
+      rect - so we avoid it and do it natively */
+@@ -3719,7 +3723,28 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+ 				     rowIndex: rowIndex];
+ 	}
+       
++      // As in -drawTableViewRow:clipRect:inView:, use the theme's text color
++      // for selected cells.
++      const BOOL highlight = (selectedTextColor != nil
++	&& (rowSelected || [outlineView isColumnSelected: i])
++	&& [cell isKindOfClass: [NSTextFieldCell class]]);
++      NSColor *textColor = nil;
++
++      if (highlight)
++	{
++	  // The data cell is shared between rows, so restore its color later.
++	  textColor = RETAIN([(NSTextFieldCell *)cell textColor]);
++	  [(NSTextFieldCell *)cell setTextColor: selectedTextColor];
++	}
++
+       [cell drawWithFrame: drawingRect inView: outlineView];
++
++      if (highlight)
++	{
++	  [(NSTextFieldCell *)cell setTextColor: textColor];
++	  RELEASE(textColor);
++	}
++
+       if (i == editedColumn && rowIndex == editedRow)
+         {
+           [cell _setInEditing: NO];

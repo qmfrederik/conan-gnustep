@@ -40,3 +40,7 @@ patches:
   - patch_file: "0009-NSTableView-fill-the-width-of-the-scroll-view.patch"
     patch_type: "backport"
     patch_source: "https://github.com/gnustep/libs-gui/pull/1093"
+  # Selected outline rows use the theme's highlighted text color, like table rows (https://github.com/gnustep/libs-gui/pull/1094)
+  - patch_file: "0010-GSTheme-use-the-highlighted-text-color-in-outline-rows.patch"
+    patch_type: "backport"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/1094"
