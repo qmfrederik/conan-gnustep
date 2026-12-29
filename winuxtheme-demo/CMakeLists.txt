@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(WinUXThemeDemo LANGUAGES C)
 
-add_executable(WinUXThemeDemo main.m)
+add_executable(WinUXThemeDemo main.m measure.m)
 
 if(APPLE)
     # Native Cocoa, which doesn't need any Conan packages

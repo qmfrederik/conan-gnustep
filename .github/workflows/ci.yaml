@@ -117,12 +117,13 @@ jobs:
             .\build\Release\WinUXThemeDemo.exe -GSTheme $theme.Value -screenshot $file
             if (!(Test-Path $file)) { throw "No screenshot for theme $($theme.Value)" }
           }
+          .\build\Release\WinUXThemeDemo.exe -measure YES | Tee-Object screenshots\windows-${{ matrix.name }}-tables.txt
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
           name: screenshots-windows-${{ matrix.name }}
-          path: winuxtheme-demo/screenshots/*.png
+          path: winuxtheme-demo/screenshots/*
           if-no-files-found: error
       # This can help troubleshooting when Conan packages fail to build because the repository is dirty
       - name: Get Git status
@@ -433,12 +434,14 @@ jobs:
           mkdir -p screenshots
           ./build/WinUXThemeDemo -screenshot "$PWD/screenshots/macos-cocoa.png"
           test -s screenshots/macos-cocoa.png
+          ./build/WinUXThemeDemo -measure YES > screenshots/macos-cocoa-tables.txt
+          cat screenshots/macos-cocoa-tables.txt
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
           name: screenshots-macos
-          path: winuxtheme-demo/screenshots/*.png
+          path: winuxtheme-demo/screenshots/*
           if-no-files-found: error
       - name: Upload configure logs
         uses: actions/upload-artifact@v4

@@ -8,10 +8,13 @@
  * Options:
  *   -GSTheme <name>       Use another theme (e.g. GNUstep); defaults to WinUXTheme on
  *                         Windows. Not available on macOS.
+ *   -measure YES          Print how tables behave and exit (see measure.m)
  *   -screenshot <file>    Render the window to a PNG file and exit
  */
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import "measure.h"
+
 #ifndef __APPLE__
 #import <GNUstepGUI/GSTheme.h>
 #endif
@@ -712,6 +715,13 @@ objectValueForTableColumn: (NSTableColumn *)column
 
 - (void) applicationDidFinishLaunching: (NSNotification *)notification
 {
+  if ([[NSUserDefaults standardUserDefaults] boolForKey: @"measure"])
+    {
+      MeasureTables();
+      [NSApp terminate: nil];
+      return;
+    }
+
   window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1580, 750)
                                        styleMask: NSTitledWindowMask | NSClosableWindowMask
                                                   | NSMiniaturizableWindowMask | NSResizableWindowMask
