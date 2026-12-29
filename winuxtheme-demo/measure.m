@@ -71,6 +71,31 @@ objectValueForTableColumn: (NSTableColumn *)column
 
 @end
 
+#ifdef __APPLE__
+/* Handles events until the window is key, which activation makes it
+ * asynchronously.  Gives up after a few seconds. */
+static void
+WaitUntilKey(NSWindow *window)
+{
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: 5];
+
+  [NSApp activateIgnoringOtherApps: YES];
+  while (!([NSApp isActive] && [window isKeyWindow])
+         && [deadline timeIntervalSinceNow] > 0)
+    {
+      NSEvent *event = [NSApp nextEventMatchingMask: NSEventMaskAny
+        untilDate: [NSDate dateWithTimeIntervalSinceNow: 0.1]
+           inMode: NSDefaultRunLoopMode
+          dequeue: YES];
+
+      if (event != nil)
+        {
+          [NSApp sendEvent: event];
+        }
+    }
+}
+#endif
+
 static void
 PrintGeometry(const char *step, NSScrollView *scrollView, NSTableView *table)
 {
@@ -151,6 +176,10 @@ Click(NSWindow *window, NSTableView *table, NSPoint point,
                             untilDate: [NSDate distantPast]
                                inMode: NSDefaultRunLoopMode
                               dequeue: YES];
+  if (down == nil)
+    {
+      printf("  the mouse down wasn't queued\n");
+    }
   [table mouseDown: down];
   /* Don't leave the mouse up for the next click if mouseDown didn't take it. */
   while ([NSApp nextEventMatchingMask: NSLeftMouseUpMask
@@ -175,6 +204,16 @@ ControlClick(NSWindow *window, NSTableView *table, MeasureTarget *target)
   printf("  control click on the first column:%s selectedRow=%ld%s\n",
          [[target takeEvents] UTF8String], (long)[table selectedRow],
          selected ? "" : " FAILED: expected 2");
+  if (!selected)
+    {
+      NSView *hit = [[window contentView]
+        hitTest: [table convertPoint: point toView: nil]];
+
+      printf("    app active=%d window key=%d window visible=%d hit view=%s\n",
+             (int)[NSApp isActive], (int)[window isKeyWindow],
+             (int)[window isVisible],
+             hit != nil ? [NSStringFromClass([hit class]) UTF8String] : "none");
+    }
   [table deselectAll: nil];
   return selected;
 }
@@ -256,6 +295,9 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   [scrollView setDocumentView: table];
   [[window contentView] addSubview: scrollView];
   [window makeKeyAndOrderFront: nil];
+#ifdef __APPLE__
+  WaitUntilKey(window);
+#endif
   [table reloadData];
   [window display];
 

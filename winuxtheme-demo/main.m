@@ -721,9 +721,12 @@ objectValueForTableColumn: (NSTableColumn *)column
 
   if (measurement != nil)
     {
-      /* Exit directly rather than with -terminate:, so that CTest gets the
-       * status (2 for an unknown case). */
-      exit(MeasureTables(measurement));
+      /* Run from the run loop, after launching has finished: Cocoa doesn't
+       * handle clicks before the application is active. */
+      [self performSelector: @selector(measure:)
+                 withObject: measurement
+                 afterDelay: 0];
+      return;
     }
 
   window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1580, 750)
@@ -778,6 +781,13 @@ objectValueForTableColumn: (NSTableColumn *)column
                  withObject: nil
                  afterDelay: 0.5];
     }
+}
+
+- (void) measure: (NSString *)name
+{
+  /* Exit directly rather than with -terminate:, so that CTest gets the
+   * status. */
+  exit(MeasureTables(name));
 }
 
 - (void) writeScreenshot: (NSString *)path
