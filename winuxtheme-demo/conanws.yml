@@ -1,0 +1,3 @@
+# Build the demo against the Conan packages in the cache, not the editable packages of the parent workspace.
+# It's intended to demonstrate the final built packages.
+packages: []
