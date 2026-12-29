@@ -103,6 +103,27 @@ jobs:
           conan upload getopt/* --confirm -r gitlab
           conan upload --list=${{ runner.temp }}/built.json --confirm -r gitlab
         if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build WinUXTheme demo
+        run: conan build . --profile:a=../profiles/gnustep-windows-${{ matrix.name }} --build=missing --conf="tools.env.virtualenv:powershell=pwsh.exe" --lockfile=../conan.lock --lockfile-partial
+        working-directory: winuxtheme-demo/
+      - name: Take screenshots
+        timeout-minutes: 5
+        run: |
+          . .\build\Release\generators\conanrun.ps1
+          New-Item -ItemType Directory -Force screenshots | Out-Null
+          $themes = @{ "winuxtheme" = "WinUXTheme"; "gnustep-theme" = "GNUstep" }
+          foreach ($theme in $themes.GetEnumerator()) {
+            $file = "$PWD\screenshots\windows-${{ matrix.name }}-$($theme.Key).png"
+            .\build\Release\WinUXThemeDemo.exe -GSTheme $theme.Value -screenshot $file
+            if (!(Test-Path $file)) { throw "No screenshot for theme $($theme.Value)" }
+          }
+        working-directory: winuxtheme-demo/
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-windows-${{ matrix.name }}
+          path: winuxtheme-demo/screenshots/*.png
+          if-no-files-found: error
       # This can help troubleshooting when Conan packages fail to build because the repository is dirty
       - name: Get Git status
         run: |
@@ -400,6 +421,25 @@ jobs:
           .python3/bin/conan remote login -p ${{ secrets.GITLAB_API_KEY }} gitlab ${{ secrets.GITLAB_USER }}
           .python3/bin/conan upload "gnustep/*" --confirm -r gitlab
         if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build WinUXTheme demo
+        # Against native Cocoa, as the reference for the other platforms
+        run: |
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+        working-directory: winuxtheme-demo/
+      - name: Take screenshot
+        timeout-minutes: 5
+        run: |
+          mkdir -p screenshots
+          ./build/WinUXThemeDemo -screenshot "$PWD/screenshots/macos-cocoa.png"
+          test -s screenshots/macos-cocoa.png
+        working-directory: winuxtheme-demo/
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-macos
+          path: winuxtheme-demo/screenshots/*.png
+          if-no-files-found: error
       - name: Upload configure logs
         uses: actions/upload-artifact@v4
         if: always()
