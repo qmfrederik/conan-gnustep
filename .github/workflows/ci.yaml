@@ -434,8 +434,11 @@ jobs:
           mkdir -p screenshots
           ./build/WinUXThemeDemo -screenshot "$PWD/screenshots/macos-cocoa.png"
           test -s screenshots/macos-cocoa.png
+          set +e
           ./build/WinUXThemeDemo -measure YES > screenshots/macos-cocoa-tables.txt
+          status=$?
           cat screenshots/macos-cocoa-tables.txt
+          exit $status
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
