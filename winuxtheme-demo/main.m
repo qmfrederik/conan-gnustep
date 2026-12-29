@@ -721,12 +721,9 @@ objectValueForTableColumn: (NSTableColumn *)column
 
   if (measurement != nil)
     {
-      /* Like the screenshot, run once the application is running, rather than
-       * from within the launch notification. */
-      [self performSelector: @selector(measure:)
-                 withObject: measurement
-                 afterDelay: 0];
-      return;
+      /* Exit directly rather than with -terminate:, so that CTest gets the
+       * status (2 for an unknown case). */
+      exit(MeasureTables(measurement));
     }
 
   window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1580, 750)
@@ -781,16 +778,6 @@ objectValueForTableColumn: (NSTableColumn *)column
                  withObject: nil
                  afterDelay: 0.5];
     }
-}
-
-- (void) measure: (NSString *)name
-{
-  int status = MeasureTables(name);
-
-  fflush(stdout);
-  /* Exit directly: -terminate: depends on the window server, and the exit
-   * status tells CTest whether the case is known. */
-  exit(status);
 }
 
 - (void) writeScreenshot: (NSString *)path

@@ -147,18 +147,10 @@ Click(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
 
   /* Queue the mouse up first: mouseDown waits for it. */
   [NSApp postEvent: up atStart: NO];
-#ifdef __APPLE__
-  /* Synthetic mouse tracking is not reliable on headless macOS runners.
-   * Geometry-only measurement is still useful here; do not enter
-   * NSTableView -mouseDown:'s tracking loop. */
-  printf("  %s synthetic click skipped on macOS\n",
-         clickCount == 1 ? "single" : "double");
-#else
   [window sendEvent: down];
   printf("  %s click right of the columns:%s selectedRow=%ld\n",
          clickCount == 1 ? "single" : "double",
          [[target takeEvents] UTF8String], (long)[table selectedRow]);
-#endif
 }
 
 static void
@@ -277,14 +269,19 @@ MeasureTables(NSString *name)
   const CGFloat uncapped[] = { 1000, 1000, 1000 };
   BOOL all = [name isEqualToString: @"all"];
   BOOL found = NO;
-  BOOL autoresize;
+  int mode;
   NSUInteger i;
 
-  /* Don't lose the output when redirected to a file and the process hangs. */
+  /* Under CTest, stdout is a pipe: don't lose the output of a test which
+   * times out. */
   setvbuf(stdout, NULL, _IONBF, 0);
 
-  for (autoresize = NO; autoresize <= YES; autoresize++)
+  /* Not a BOOL loop variable: on arm64 macOS, BOOL is bool, and YES + 1 is
+   * still YES. */
+  for (mode = 0; mode < 2; mode++)
     {
+      BOOL autoresize = (mode == 1);
+
       for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
         {
           NSString *caseName = [NSString stringWithFormat: @"%s/%s",
