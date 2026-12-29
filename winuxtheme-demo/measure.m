@@ -114,17 +114,15 @@ PrintGeometry(const char *step, NSScrollView *scrollView, NSTableView *table)
     }
 }
 
-/* Clicks the second row, 5 pt from the right edge of the visible area. */
+/* Clicks at a point in table coordinates.  The mouse down goes straight to the
+ * table: Cocoa doesn't deliver a synthetic one sent to the window. */
 static void
-Click(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
-      MeasureTarget *target, NSInteger clickCount)
+Click(NSWindow *window, NSTableView *table, NSPoint point,
+      NSInteger clickCount)
 {
-  NSPoint point;
   NSEvent *down;
   NSEvent *up;
 
-  point = NSMakePoint(NSWidth([[scrollView contentView] bounds]) - 5,
-                      NSMidY([table rectOfRow: 1]));
   point = [table convertPoint: point toView: nil];
   down = [NSEvent mouseEventWithType: NSLeftMouseDown
                             location: point
@@ -145,15 +143,58 @@ Click(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
                         clickCount: clickCount
                           pressure: 0.0];
 
-  /* Queue the mouse up first: mouseDown waits for it. */
+  /* Queue both, as mouseDown waits for the mouse up, then take the mouse down
+   * off the queue: GNUstep's mouseDown expects it to be the current event. */
+  [NSApp postEvent: down atStart: NO];
   [NSApp postEvent: up atStart: NO];
-  [window sendEvent: down];
+  down = [NSApp nextEventMatchingMask: NSLeftMouseDownMask
+                            untilDate: [NSDate distantPast]
+                               inMode: NSDefaultRunLoopMode
+                              dequeue: YES];
+  [table mouseDown: down];
+  /* Don't leave the mouse up for the next click if mouseDown didn't take it. */
+  while ([NSApp nextEventMatchingMask: NSLeftMouseUpMask
+                            untilDate: [NSDate distantPast]
+                               inMode: NSDefaultRunLoopMode
+                              dequeue: YES] != nil)
+    {
+    }
+}
+
+/* Clicks the third row of the first column.  If this doesn't select the row,
+ * clicks don't work and the results of the other ones mean nothing. */
+static BOOL
+ControlClick(NSWindow *window, NSTableView *table, MeasureTarget *target)
+{
+  NSPoint point = NSMakePoint(NSMidX([table rectOfColumn: 0]),
+                              NSMidY([table rectOfRow: 2]));
+  BOOL selected;
+
+  Click(window, table, point, 1);
+  selected = ([table selectedRow] == 2);
+  printf("  control click on the first column:%s selectedRow=%ld%s\n",
+         [[target takeEvents] UTF8String], (long)[table selectedRow],
+         selected ? "" : " FAILED: expected 2");
+  [table deselectAll: nil];
+  return selected;
+}
+
+/* Clicks the second row, 5 pt from the right edge of the visible area. */
+static void
+ClickRightEdge(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
+               MeasureTarget *target, NSInteger clickCount)
+{
+  NSPoint point = NSMakePoint(NSWidth([[scrollView contentView] bounds]) - 5,
+                              NSMidY([table rectOfRow: 1]));
+
+  Click(window, table, point, clickCount);
   printf("  %s click right of the columns:%s selectedRow=%ld\n",
          clickCount == 1 ? "single" : "double",
          [[target takeEvents] UTF8String], (long)[table selectedRow]);
 }
 
-static void
+/* Returns NO if the control click failed. */
+static BOOL
 Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
         NSUInteger count, NSInteger hidden, BOOL autoresize)
 {
@@ -162,6 +203,7 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   NSTableView *table;
   MeasureTarget *target = [MeasureTarget new];
   NSUInteger i;
+  BOOL ok = YES;
 
   printf("\n%s\n", name);
 
@@ -182,6 +224,14 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
       [table setStyle: NSTableViewStylePlain];
     }
 #endif
+  /* Before hiding a column, which resizes others according to this. */
+#ifdef __APPLE__
+  [table setColumnAutoresizingStyle: autoresize
+    ? NSTableViewUniformColumnAutoresizingStyle
+    : NSTableViewNoColumnAutoresizing];
+#else
+  [table setAutoresizesAllColumnsToFit: autoresize];
+#endif
 
   for (i = 0; i < count; i++)
     {
@@ -199,13 +249,6 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
     {
       [[[table tableColumns] objectAtIndex: hidden] setHidden: YES];
     }
-#ifdef __APPLE__
-  [table setColumnAutoresizingStyle: autoresize
-    ? NSTableViewUniformColumnAutoresizingStyle
-    : NSTableViewNoColumnAutoresizing];
-#else
-  [table setAutoresizesAllColumnsToFit: autoresize];
-#endif
   [table setDataSource: (id)target];
   [table setTarget: target];
   [table setAction: @selector(action:)];
@@ -222,8 +265,12 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
       [table sizeToFit];
       PrintGeometry("after sizeToFit", scrollView, table);
     }
-  Click(window, scrollView, table, target, 1);
-  Click(window, scrollView, table, target, 2);
+  if (count > 0)
+    {
+      ok = ControlClick(window, table, target);
+    }
+  ClickRightEdge(window, scrollView, table, target, 1);
+  ClickRightEdge(window, scrollView, table, target, 2);
 
   [scrollView setFrameSize: NSMakeSize(600, 150)];
   PrintGeometry("widened to 600", scrollView, table);
@@ -240,6 +287,7 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   [scrollView release];
   [window release];
   [target release];
+  return ok;
 }
 
 typedef struct
@@ -269,6 +317,7 @@ MeasureTables(NSString *name)
   const CGFloat uncapped[] = { 1000, 1000, 1000 };
   BOOL all = [name isEqualToString: @"all"];
   BOOL found = NO;
+  BOOL ok = YES;
   int mode;
   NSUInteger i;
 
@@ -295,9 +344,12 @@ MeasureTables(NSString *name)
           found = YES;
           title = [NSString stringWithFormat: @"[%@] %s", caseName,
             cases[i].title];
-          Measure([title UTF8String], widths,
-                  cases[i].capped ? capped : uncapped, cases[i].count,
-                  cases[i].hidden, autoresize);
+          if (!Measure([title UTF8String], widths,
+                       cases[i].capped ? capped : uncapped, cases[i].count,
+                       cases[i].hidden, autoresize))
+            {
+              ok = NO;
+            }
         }
     }
   fflush(stdout);
@@ -308,5 +360,5 @@ MeasureTables(NSString *name)
               "autoresize/<case>\n", [name UTF8String]);
       return 2;
     }
-  return 0;
+  return ok ? 0 : 1;
 }
