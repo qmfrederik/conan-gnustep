@@ -5,15 +5,15 @@ sources:
     strip_root: true
 
 patches:
-  # Supply native Windows table selection colors instead of the white fallback (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/14)
+  # Supply native Windows table selection colors instead of the white fallback
   - patch_file: "0001-Provide-Windows-table-selection-colors.patch"
     patch_type: "backport"
     patch_source: "https://github.com/gnustep/plugins-themes-WinUXTheme/pull/14"
-  # Draw rounded push button bezels inside the theme's button margins, as Cocoa does (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/16)
+  # Draw rounded push button bezels inside the theme's button margins, as Cocoa does
   - patch_file: "0002-Inset-rounded-push-button-bezel.patch"
     patch_type: "backport"
     patch_source: "https://github.com/gnustep/plugins-themes-WinUXTheme/pull/16"
-  # Map GSComboArrow to the theme's down arrow instead of the GNUstep ellipsis fallback (https://github.com/gnustep/plugins-themes-WinUXTheme/pull/15)
+  # Map GSComboArrow to the theme's down arrow instead of the GNUstep ellipsis fallback
   - patch_file: "0003-Show-a-down-arrow-on-combo-boxes.patch"
     patch_type: "backport"
     patch_source: "https://github.com/gnustep/plugins-themes-WinUXTheme/pull/15"
