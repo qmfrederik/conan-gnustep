@@ -250,6 +250,9 @@ MeasureTables(void)
   const CGFloat uncapped[] = { 1000, 1000, 1000 };
   BOOL autoresize;
 
+  /* Don't lose the output when redirected to a file and the process hangs. */
+  setvbuf(stdout, NULL, _IONBF, 0);
+
   for (autoresize = NO; autoresize <= YES; autoresize++)
     {
       printf("\n=== %s\n", autoresize ? "All columns autoresize"
