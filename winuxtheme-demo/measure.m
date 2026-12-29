@@ -6,6 +6,9 @@
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #include <stdio.h>
+#ifdef __APPLE__
+#include <unistd.h>
+#endif
 
 #import "measure.h"
 
@@ -147,7 +150,34 @@ Click(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
 
   /* Queue the mouse up first: mouseDown waits for it. */
   [NSApp postEvent: up atStart: NO];
+#ifdef __APPLE__
+  /* Cocoa's tracking loop may not pick up the queued mouse up, so keep posting
+   * it from the run loop until mouseDown returns.  If that doesn't help, give
+   * up with a message rather than hanging. */
+  __block volatile BOOL tracking = YES;
+  NSTimer *repost = [NSTimer scheduledTimerWithTimeInterval: 0.5
+                                                    repeats: YES
+                                                      block: ^(NSTimer *timer)
+    {
+      [NSApp postEvent: up atStart: NO];
+    }];
+
+  [[NSRunLoop currentRunLoop] addTimer: repost forMode: NSRunLoopCommonModes];
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC),
+                 dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
+    if (tracking)
+      {
+        fprintf(stderr, "Timed out: mouseDown (clickCount=%ld) never returned\n",
+                (long)clickCount);
+        _exit(1);
+      }
+  });
   [window sendEvent: down];
+  tracking = NO;
+  [repost invalidate];
+#else
+  [window sendEvent: down];
+#endif
   printf("  %s click right of the columns:%s selectedRow=%ld\n",
          clickCount == 1 ? "single" : "double",
          [[target takeEvents] UTF8String], (long)[table selectedRow]);
