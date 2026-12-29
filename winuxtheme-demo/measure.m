@@ -140,7 +140,7 @@ PrintGeometry(const char *step, NSScrollView *scrollView, NSTableView *table)
 }
 
 /* Clicks at a point in table coordinates.  The mouse down goes straight to the
- * table: Cocoa doesn't deliver a synthetic one sent to the window. */
+ * table, so that the window can't use it for anything else. */
 static void
 Click(NSWindow *window, NSTableView *table, NSPoint point,
       NSInteger clickCount)
@@ -191,18 +191,31 @@ Click(NSWindow *window, NSTableView *table, NSPoint point,
 }
 
 /* Clicks the third row of the first column.  If this doesn't select the row,
- * clicks don't work and the results of the other ones mean nothing. */
+ * clicks don't work and the results of the other ones mean nothing.
+ * On Cocoa, the first clicks in a new window can miss all rows even though the
+ * window is key, so this retries until the timeout. */
 static BOOL
-ControlClick(NSWindow *window, NSTableView *table, MeasureTarget *target)
+ControlClick(NSWindow *window, NSTableView *table, MeasureTarget *target,
+             NSTimeInterval timeout)
 {
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: timeout];
+  int attempts = 1;
   NSPoint point = NSMakePoint(NSMidX([table rectOfColumn: 0]),
                               NSMidY([table rectOfRow: 2]));
   BOOL selected;
 
   Click(window, table, point, 1);
+  while ([table selectedRow] != 2 && [deadline timeIntervalSinceNow] > 0)
+    {
+      [target takeEvents];
+      [[NSRunLoop currentRunLoop] runUntilDate:
+        [NSDate dateWithTimeIntervalSinceNow: 0.1]];
+      Click(window, table, point, 1);
+      attempts++;
+    }
   selected = ([table selectedRow] == 2);
-  printf("  control click on the first column:%s selectedRow=%ld%s\n",
-         [[target takeEvents] UTF8String], (long)[table selectedRow],
+  printf("  control click on the first column:%s selectedRow=%ld attempts=%d%s\n",
+         [[target takeEvents] UTF8String], (long)[table selectedRow], attempts,
          selected ? "" : " FAILED: expected 2");
   if (!selected)
     {
@@ -309,10 +322,15 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
     }
   if (count > 0)
     {
-      ok = ControlClick(window, table, target);
+      ok = ControlClick(window, table, target, 5);
     }
   ClickRightEdge(window, scrollView, table, target, 1);
   ClickRightEdge(window, scrollView, table, target, 2);
+  if (count > 0 && !ControlClick(window, table, target, 0))
+    {
+      /* Clicks stopped working in between */
+      ok = NO;
+    }
 
   [scrollView setFrameSize: NSMakeSize(600, 150)];
   PrintGeometry("widened to 600", scrollView, table);

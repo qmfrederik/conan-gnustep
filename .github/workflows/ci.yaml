@@ -436,6 +436,7 @@ jobs:
           cmake --build build
         working-directory: winuxtheme-demo/
       - name: Take screenshot
+        id: screenshot
         timeout-minutes: 5
         run: |
           mkdir -p screenshots
@@ -445,12 +446,15 @@ jobs:
       - name: Measure tables
         timeout-minutes: 5
         run: |
-          ctest --test-dir build --output-on-failure
-          ./build/WinUXThemeDemo -measure all > screenshots/macos-cocoa-tables.txt
+          status=0
+          ctest --test-dir build --output-on-failure || status=$?
+          ./build/WinUXThemeDemo -measure all > screenshots/macos-cocoa-tables.txt || status=$?
           cat screenshots/macos-cocoa-tables.txt
+          exit $status
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.screenshot.outcome == 'success' }}
         with:
           name: screenshots-macos
           path: winuxtheme-demo/screenshots/*
