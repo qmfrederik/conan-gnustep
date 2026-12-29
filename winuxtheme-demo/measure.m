@@ -250,28 +250,66 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   [target release];
 }
 
-void
-MeasureTables(void)
+typedef struct
+{
+  const char *name;
+  const char *title;
+  BOOL capped;
+  NSUInteger count;
+  NSInteger hidden;
+} MeasureCase;
+
+/* Keep in sync with MEASUREMENTS in CMakeLists.txt, which runs each case
+ * (as fixed/<name> and autoresize/<name>) as a separate test. */
+static const MeasureCase cases[] = {
+  { "narrow", "Columns narrower than the clip view", NO, 3, -1 },
+  { "capped", "Columns with maximum widths", YES, 3, -1 },
+  { "last-hidden", "Last column hidden", YES, 3, 2 },
+  { "middle-hidden", "Middle column hidden", YES, 3, 1 },
+  { "no-columns", "No columns", YES, 0, -1 },
+};
+
+int
+MeasureTables(NSString *name)
 {
   const CGFloat widths[] = { 70, 50, 40 };
   const CGFloat capped[] = { 80, 70, 100 };
   const CGFloat uncapped[] = { 1000, 1000, 1000 };
+  BOOL all = [name isEqualToString: @"all"];
+  BOOL found = NO;
   BOOL autoresize;
+  NSUInteger i;
 
   /* Don't lose the output when redirected to a file and the process hangs. */
   setvbuf(stdout, NULL, _IONBF, 0);
 
   for (autoresize = NO; autoresize <= YES; autoresize++)
     {
-      printf("\n=== %s\n", autoresize ? "All columns autoresize"
-                                      : "No column autoresizing");
-      Measure("Columns narrower than the clip view",
-              widths, uncapped, 3, -1, autoresize);
-      Measure("Columns with maximum widths",
-              widths, capped, 3, -1, autoresize);
-      Measure("Last column hidden", widths, capped, 3, 2, autoresize);
-      Measure("Middle column hidden", widths, capped, 3, 1, autoresize);
-      Measure("No columns", widths, capped, 0, -1, autoresize);
+      for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+        {
+          NSString *caseName = [NSString stringWithFormat: @"%s/%s",
+            autoresize ? "autoresize" : "fixed", cases[i].name];
+          NSString *title;
+
+          if (!all && ![name isEqualToString: caseName])
+            {
+              continue;
+            }
+          found = YES;
+          title = [NSString stringWithFormat: @"[%@] %s", caseName,
+            cases[i].title];
+          Measure([title UTF8String], widths,
+                  cases[i].capped ? capped : uncapped, cases[i].count,
+                  cases[i].hidden, autoresize);
+        }
     }
   fflush(stdout);
+
+  if (!found)
+    {
+      fprintf(stderr, "Unknown measurement '%s'; use all, fixed/<case> or "
+              "autoresize/<case>\n", [name UTF8String]);
+      return 2;
+    }
+  return 0;
 }

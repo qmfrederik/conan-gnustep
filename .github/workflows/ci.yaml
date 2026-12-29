@@ -117,7 +117,14 @@ jobs:
             .\build\Release\WinUXThemeDemo.exe -GSTheme $theme.Value -screenshot $file
             if (!(Test-Path $file)) { throw "No screenshot for theme $($theme.Value)" }
           }
-          .\build\Release\WinUXThemeDemo.exe -measure YES | Tee-Object screenshots\windows-${{ matrix.name }}-tables.txt
+        working-directory: winuxtheme-demo/
+      - name: Measure tables
+        timeout-minutes: 5
+        run: |
+          . .\build\Release\generators\conanrun.ps1
+          ctest --test-dir build\Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "Table measurements failed" }
+          .\build\Release\WinUXThemeDemo.exe -measure all | Tee-Object screenshots\windows-${{ matrix.name }}-tables.txt
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
@@ -434,11 +441,13 @@ jobs:
           mkdir -p screenshots
           ./build/WinUXThemeDemo -screenshot "$PWD/screenshots/macos-cocoa.png"
           test -s screenshots/macos-cocoa.png
-          set +e
-          ./build/WinUXThemeDemo -measure YES > screenshots/macos-cocoa-tables.txt
-          status=$?
+        working-directory: winuxtheme-demo/
+      - name: Measure tables
+        timeout-minutes: 5
+        run: |
+          ctest --test-dir build --output-on-failure
+          ./build/WinUXThemeDemo -measure all > screenshots/macos-cocoa-tables.txt
           cat screenshots/macos-cocoa-tables.txt
-          exit $status
         working-directory: winuxtheme-demo/
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

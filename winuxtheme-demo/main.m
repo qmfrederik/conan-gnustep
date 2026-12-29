@@ -8,7 +8,8 @@
  * Options:
  *   -GSTheme <name>       Use another theme (e.g. GNUstep); defaults to WinUXTheme on
  *                         Windows. Not available on macOS.
- *   -measure YES          Print how tables behave and exit (see measure.m)
+ *   -measure <case>       Print how tables behave and exit; <case> is all,
+ *                         fixed/<name> or autoresize/<name> (see measure.m)
  *   -screenshot <file>    Render the window to a PNG file and exit
  */
 #import <Foundation/Foundation.h>
@@ -715,10 +716,16 @@ objectValueForTableColumn: (NSTableColumn *)column
 
 - (void) applicationDidFinishLaunching: (NSNotification *)notification
 {
-  if ([[NSUserDefaults standardUserDefaults] boolForKey: @"measure"])
+  NSString *measurement = [[NSUserDefaults standardUserDefaults]
+    stringForKey: @"measure"];
+
+  if (measurement != nil)
     {
-      MeasureTables();
-      [NSApp terminate: nil];
+      /* Like the screenshot, run once the application is running, rather than
+       * from within the launch notification. */
+      [self performSelector: @selector(measure:)
+                 withObject: measurement
+                 afterDelay: 0];
       return;
     }
 
@@ -774,6 +781,16 @@ objectValueForTableColumn: (NSTableColumn *)column
                  withObject: nil
                  afterDelay: 0.5];
     }
+}
+
+- (void) measure: (NSString *)name
+{
+  int status = MeasureTables(name);
+
+  fflush(stdout);
+  /* Exit directly: -terminate: depends on the window server, and the exit
+   * status tells CTest whether the case is known. */
+  exit(status);
 }
 
 - (void) writeScreenshot: (NSString *)path
