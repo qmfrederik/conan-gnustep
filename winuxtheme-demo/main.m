@@ -67,6 +67,7 @@ ResizeAllColumnsToFit(NSTableView *tableView)
   NSMutableArray *removedColumns;
   NSArray *rows;
   NSString *screenshotPath;
+  NSSearchField *editedSearchField;
 }
 - (id) initWithScreenshotPath: (NSString *)path;
 @end
@@ -308,6 +309,61 @@ ResizeAllColumnsToFit(NSTableView *tableView)
   [searchField setAutoresizingMask: NSViewMaxYMargin];
   [[window contentView] addSubview: searchField];
   [searchField release];
+}
+
+/* Search fields next to plain text fields, which are the reference for how a
+ * text box looks in each state. */
+- (void) buildFieldStateSection
+{
+  NSArray *states = [NSArray arrayWithObjects: @"Bezeled, enabled",
+    @"Bezeled, disabled", @"Borderless, enabled", @"Borderless, disabled", nil];
+  NSUInteger i;
+
+  [self addLabel: @"Field states (gnustep-gui 0006)"
+           frame: NSMakeRect(1190, 720, 370, 18)
+            bold: YES
+      resizeMask: NSViewMinYMargin];
+  [self addLabel: @"Search field (left) and text field (right)."
+           frame: NSMakeRect(1190, 700, 370, 18)
+            bold: NO
+      resizeMask: NSViewMinYMargin];
+
+  for (i = 0; i < [states count]; i++)
+    {
+      CGFloat y = 640 - i * 56;
+      BOOL bezeled = i < 2;
+      BOOL enabled = i % 2 == 0;
+      NSSearchField *searchField = [[NSSearchField alloc]
+        initWithFrame: NSMakeRect(1190, y, 180, 22)];
+      NSTextField *textField = [[NSTextField alloc]
+        initWithFrame: NSMakeRect(1380, y, 180, 22)];
+      NSArray *fields = [NSArray arrayWithObjects: searchField, textField, nil];
+      NSUInteger f;
+
+      [self addLabel: [states objectAtIndex: i]
+               frame: NSMakeRect(1190, y + 24, 370, 18)
+                bold: NO
+          resizeMask: NSViewMinYMargin];
+
+      for (f = 0; f < [fields count]; f++)
+        {
+          NSTextField *field = [fields objectAtIndex: f];
+
+          [field setStringValue: @"Apple"];
+          [field setBezeled: bezeled];
+          /* A bezeled search field from a nib doesn't draw its background */
+          [field setDrawsBackground: !(bezeled && field == searchField)];
+          [field setEnabled: enabled];
+          [field setAutoresizingMask: NSViewMinYMargin];
+          [[window contentView] addSubview: field];
+        }
+      if (i == 0)
+        {
+          editedSearchField = searchField;
+        }
+      [searchField release];
+      [textField release];
+    }
 }
 
 - (void) buildPopUpSection
@@ -656,7 +712,7 @@ objectValueForTableColumn: (NSTableColumn *)column
 
 - (void) applicationDidFinishLaunching: (NSNotification *)notification
 {
-  window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1180, 750)
+  window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1580, 750)
                                        styleMask: NSTitledWindowMask | NSClosableWindowMask
                                                   | NSMiniaturizableWindowMask | NSResizableWindowMask
                                          backing: NSBackingStoreBuffered
@@ -677,8 +733,8 @@ objectValueForTableColumn: (NSTableColumn *)column
   /* Keep the content at its full size, also on screens which are smaller than
    * the window (as on CI), so screenshots aren't clipped. */
   [window setMinSize: [window frameRectForContentRect:
-                                NSMakeRect(0, 0, 1180, 750)].size];
-  [window setContentSize: NSMakeSize(1180, 750)];
+                                NSMakeRect(0, 0, 1580, 750)].size];
+  [window setContentSize: NSMakeSize(1580, 750)];
   [window setReleasedWhenClosed: NO];
 
   [self buildTableSection];
@@ -693,6 +749,7 @@ objectValueForTableColumn: (NSTableColumn *)column
   [self buildHorizontalScrollerSection];
   [self buildCappedColumnsSection];
   [self buildOutlineSection];
+  [self buildFieldStateSection];
   [self addLabel: @"Run with -GSTheme GNUstep to compare with the default theme."
            frame: NSMakeRect(20, 20, 720, 18)
             bold: NO
@@ -709,23 +766,31 @@ objectValueForTableColumn: (NSTableColumn *)column
     }
 }
 
-- (void) saveScreenshot
+- (void) writeScreenshot: (NSString *)path
 {
   NSView *view = [window contentView];
   NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect: [view bounds]];
   NSData *png;
 
   [view cacheDisplayInRect: [view bounds] toBitmapImageRep: rep];
-  png = [rep representationUsingType: NSPNGFileType properties: nil];
-  if (png == nil || ![png writeToFile: screenshotPath atomically: YES])
+  png = [rep representationUsingType: NSPNGFileType
+                          properties: [NSDictionary dictionary]];
+  if (png == nil || ![png writeToFile: path atomically: YES])
     {
-      NSLog(@"Failed to save a screenshot to %@", screenshotPath);
+      NSLog(@"Failed to save a screenshot to %@", path);
       exit(1);
     }
-  else
-    {
-      NSLog(@"Saved a screenshot to %@", screenshotPath);
-    }
+  NSLog(@"Saved a screenshot to %@", path);
+}
+
+/* Saves the window as it is, and again while a search field is being edited,
+ * which shows the field editor. */
+- (void) saveScreenshot
+{
+  [self writeScreenshot: screenshotPath];
+  [window makeFirstResponder: editedSearchField];
+  [self writeScreenshot: [[[screenshotPath stringByDeletingPathExtension]
+    stringByAppendingString: @"-editing"] stringByAppendingPathExtension: @"png"]];
   [NSApp terminate: nil];
 }
 
