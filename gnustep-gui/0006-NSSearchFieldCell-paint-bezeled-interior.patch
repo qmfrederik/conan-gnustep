@@ -19,7 +19,7 @@ index 5343530c2..5521f96fb 100644
  #import "AppKit/NSWindow.h"
  
  #import "GSGuiPrivate.h"
-@@ -129,6 +132,35 @@
+@@ -129,6 +132,37 @@
        [_search_button_cell isOpaque];
  }
  
@@ -32,7 +32,9 @@ index 5343530c2..5521f96fb 100644
 +{
 +  if ([self isBezeled])
 +    {
-+      [[NSColor textBackgroundColor] set];
++      /* Like NSTextFieldCell, show disabled fields differently. */
++      [([self isEnabled] ? [NSColor textBackgroundColor]
++			 : [NSColor controlBackgroundColor]) set];
 +      NSRectFill([self drawingRectForBounds: cellFrame]);
 +    }
 +  else
