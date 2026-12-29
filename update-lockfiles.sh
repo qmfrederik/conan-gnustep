@@ -12,7 +12,6 @@ trap 'rm -rf "$work"' EXIT
 conan export gnustep-helpers
 
 exclude_args=(
-    --requires="getopt/*"
     --requires="gnustep/*"
     --requires="gnustep-back/*"
     --requires="gnustep-base/*"

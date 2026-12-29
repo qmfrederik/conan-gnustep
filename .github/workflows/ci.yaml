@@ -60,8 +60,6 @@ jobs:
         if: ${{ github.ref != 'refs/heads/main' }}
       - name: Create gnustep-helpers
         run: conan create gnustep-helpers --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }}
-      - name: Create getopt
-        run: conan create getopt --profile:a=${{ github.workspace }}/profiles/gnustep-windows-${{ matrix.name }}
       - name: Build external dependencies
         # Builds the dependencies which are not part of the workspace (and which are not available as binaries) and
         # records what was built in the graph, so we can upload exactly those packages later on.
@@ -90,7 +88,6 @@ jobs:
           conan upload libobjc2/* --confirm -r cloudsmith
           conan upload libdispatch/* --confirm -r cloudsmith
           conan upload gnustep*/* --confirm -r cloudsmith
-          conan upload getopt/* --confirm -r cloudsmith
           conan upload --list=${{ runner.temp }}/built.json --confirm -r cloudsmith
         if: ${{ github.ref == 'refs/heads/main' }}
         continue-on-error: true
@@ -100,7 +97,6 @@ jobs:
           conan upload libobjc2/* --confirm -r gitlab
           conan upload libdispatch/* --confirm -r gitlab
           conan upload gnustep*/* --confirm -r gitlab
-          conan upload getopt/* --confirm -r gitlab
           conan upload --list=${{ runner.temp }}/built.json --confirm -r gitlab
         if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build WinUXTheme demo
