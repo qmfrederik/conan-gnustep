@@ -8,10 +8,14 @@
  * Options:
  *   -GSTheme <name>       Use another theme (e.g. GNUstep); defaults to WinUXTheme on
  *                         Windows. Not available on macOS.
+ *   -measure <case>       Print how tables behave and exit; <case> is all,
+ *                         fixed/<name> or autoresize/<name> (see measure.m)
  *   -screenshot <file>    Render the window to a PNG file and exit
  */
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import "measure.h"
+
 #ifndef __APPLE__
 #import <GNUstepGUI/GSTheme.h>
 #endif
@@ -712,6 +716,19 @@ objectValueForTableColumn: (NSTableColumn *)column
 
 - (void) applicationDidFinishLaunching: (NSNotification *)notification
 {
+  NSString *measurement = [[NSUserDefaults standardUserDefaults]
+    stringForKey: @"measure"];
+
+  if (measurement != nil)
+    {
+      /* Run from the run loop, after launching has finished: Cocoa doesn't
+       * handle clicks before the application is active. */
+      [self performSelector: @selector(measure:)
+                 withObject: measurement
+                 afterDelay: 0];
+      return;
+    }
+
   window = [[NSWindow alloc] initWithContentRect: NSMakeRect(40, 20, 1580, 750)
                                        styleMask: NSTitledWindowMask | NSClosableWindowMask
                                                   | NSMiniaturizableWindowMask | NSResizableWindowMask
@@ -764,6 +781,13 @@ objectValueForTableColumn: (NSTableColumn *)column
                  withObject: nil
                  afterDelay: 0.5];
     }
+}
+
+- (void) measure: (NSString *)name
+{
+  /* Exit directly rather than with -terminate:, so that CTest gets the
+   * status. */
+  exit(MeasureTables(name));
 }
 
 - (void) writeScreenshot: (NSString *)path
