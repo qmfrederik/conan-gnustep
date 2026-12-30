@@ -81,10 +81,10 @@ index 68c96c5..3826c2c 100644
      {
        NSImage *image;
 diff --git a/Source/NSTableView.m b/Source/NSTableView.m
-index caadd56..6eed49d 100644
+index f1c47df..4170720 100644
 --- a/Source/NSTableView.m
 +++ b/Source/NSTableView.m
-@@ -3730,8 +3730,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
+@@ -3722,8 +3722,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
    NSPoint location;
    NSInteger clickCount = [theEvent clickCount];
  
@@ -96,7 +96,7 @@ index caadd56..6eed49d 100644
      {
        return;
      }
-@@ -3764,7 +3765,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
+@@ -3756,7 +3757,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
  	  return;
  	}
  
@@ -106,7 +106,7 @@ index caadd56..6eed49d 100644
  	{
  	  // Send double-action but don't edit
  	  [self _trackCellAtColumn: _clickedColumn
-@@ -3990,8 +3992,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
+@@ -3982,8 +3984,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
  		       * Can never get here from a dragging source
  		       * so they need to track in mouse up.
  		       */
@@ -118,7 +118,7 @@ index caadd56..6eed49d 100644
  
  		      [self _trackCellAtColumn: _clickedColumn
  					   row: _clickedRow
-@@ -4471,7 +4474,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
+@@ -4463,7 +4466,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
  {
    NSRect rect;
  
@@ -127,7 +127,7 @@ index caadd56..6eed49d 100644
      {
        NSDebugLLog(@"NSTableView", @"Column index %d out of table in rectOfColumn", (int)columnIndex);
        return NSZeroRect;
-@@ -4564,7 +4567,11 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4556,7 +4559,11 @@ This method is deprecated, use -columnIndexesInRect:. */
  
  - (NSInteger) columnAtPoint: (NSPoint)aPoint
  {
@@ -140,7 +140,7 @@ index caadd56..6eed49d 100644
      {
        return -1;
      }
-@@ -4655,8 +4662,10 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4647,8 +4654,10 @@ This method is deprecated, use -columnIndexesInRect:. */
  	{
  	  return;
  	}
@@ -152,7 +152,7 @@ index caadd56..6eed49d 100644
        last_column_width = [lastColumn width] + excess_width;
        // This will automatically retile the table
        [lastColumn setWidth: last_column_width];
-@@ -4722,6 +4731,18 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4714,6 +4723,18 @@ This method is deprecated, use -columnIndexesInRect:. */
    [self setFrame: _frame];
  }
  
@@ -171,7 +171,7 @@ index caadd56..6eed49d 100644
  - (void) sizeToFit
  {
    NSTableColumn *tb;
-@@ -5052,6 +5073,16 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -5044,6 +5065,16 @@ This method is deprecated, use -columnIndexesInRect:. */
  	  table_width += width;
  	}
      }
@@ -188,7 +188,7 @@ index caadd56..6eed49d 100644
    /* + 1 for the last grid line */
  	table_height = [self _rowsHeight] + 1;
    [self setFrameSize: NSMakeSize (table_width, table_height)];
-@@ -6435,6 +6466,8 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -6423,6 +6454,8 @@ This method is deprecated, use -columnIndexesInRect:. */
        _superview_width = visible_width;
      }
    [self setFrame:_frame];

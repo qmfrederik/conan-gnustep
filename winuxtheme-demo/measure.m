@@ -279,13 +279,9 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
     }
 #endif
   /* Before hiding a column, which resizes others according to this. */
-#ifdef __APPLE__
   [table setColumnAutoresizingStyle: autoresize
     ? NSTableViewUniformColumnAutoresizingStyle
     : NSTableViewNoColumnAutoresizing];
-#else
-  [table setAutoresizesAllColumnsToFit: autoresize];
-#endif
 
   for (i = 0; i < count; i++)
     {
