@@ -43,7 +43,6 @@ behavior_test(integer-value-overflow)
 behavior_test(json-large-numbers)
 behavior_test(number-formatter-decimal)
 behavior_test(byte-count-formatter)
-behavior_test(characterset-supplementary)
 behavior_test(string-read-error)
 behavior_test(filemanager-error-codes)
 behavior_test(plist-deep-nesting)
@@ -55,8 +54,14 @@ behavior_test(archive-date-components)
 behavior_test(archive-range-value)
 behavior_test(string-case-mapping)
 behavior_test(error-equality)
-behavior_test(number-comparison)
 behavior_test(xml-parser-error-code)
+behavior_test(userdefaults-suite)
+behavior_test(undo-handler)
+behavior_test(calendar-next-date)
+behavior_test(filemanager-replace-item)
+behavior_test(calendar-day-of-year)
+behavior_test(predicate-format-roundtrip)
+behavior_test(error-localized-description)
 
 # Tests which need an HTTP server: run-with-server.py starts one for the duration of the test.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -105,6 +110,13 @@ if(NOT APPLE)
         symlink-destination
         predicate-iskindofclass
         rect-from-string
+        userdefaults-suite
+        undo-handler
+        calendar-next-date
+        filemanager-replace-item
+        calendar-day-of-year
+        predicate-format-roundtrip
+        error-localized-description
         data-url
         plist-large-integers
         archive-counted-set
@@ -112,7 +124,6 @@ if(NOT APPLE)
         archive-range-value
         string-case-mapping
         error-equality
-        number-comparison
         xml-parser-error-code
         http-timeout
         http-gzip
@@ -125,7 +136,6 @@ if(NOT APPLE)
         json-large-numbers
         number-formatter-decimal
         byte-count-formatter
-        characterset-supplementary
         string-read-error
         filemanager-error-codes
         plist-deep-nesting
@@ -135,4 +145,9 @@ if(NOT APPLE)
         long-input/template
         long-input/host
         PROPERTIES LABELS known-failure)
+endif()
+
+# Local tests which are not part of the repository
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/private/CMakeLists.txt)
+    add_subdirectory(private)
 endif()

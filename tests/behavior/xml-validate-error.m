@@ -24,8 +24,7 @@ main(void)
         CHECK(!valid, @"returns NO for an invalid document");
         CHECK(error != nil, @"sets the error for an invalid document");
 
-        /* Recorded only: what Cocoa does without a DTD is not yet known. */
-        validate(@"without a DTD", @"<a/>", &error);
+        CHECK(validate(@"without a DTD", @"<a/>", &error), @"returns YES for a document without a DTD");
     }
     return TEST_RESULT;
 }
