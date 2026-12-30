@@ -31,6 +31,12 @@ behavior_test(data-write-error)
 behavior_test(class-from-string)
 behavior_test(cookie-default-path)
 behavior_test(tableview-vertical-drag-default)
+behavior_test(xml-normalize-text-nodes)
+behavior_test(xml-entity-reference)
+behavior_test(xml-validate-error)
+behavior_test(symlink-destination)
+behavior_test(predicate-iskindofclass)
+behavior_test(rect-from-string)
 
 # Tests which are expected to fail on GNUstep until the library is patched. Remove a test from this list together
 # with adding its patch.
@@ -47,5 +53,11 @@ if(NOT APPLE)
         class-from-string
         cookie-default-path
         tableview-vertical-drag-default
+        xml-normalize-text-nodes
+        xml-entity-reference
+        xml-validate-error
+        symlink-destination
+        predicate-iskindofclass
+        rect-from-string
         PROPERTIES LABELS known-failure)
 endif()

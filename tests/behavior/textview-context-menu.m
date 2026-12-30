@@ -59,7 +59,9 @@ main(void)
         for (NSMenuItem *item in [returned itemArray])
             OBSERVE(@"  item '%@', action %@", [item title], NSStringFromSelector([item action]));
         OBSERVE(@"-menu is %@the menu given to -setMenu:", [plain menu] == menu ? @"" : @"not ");
-        CHECK(returned == menu, @"-menuForEvent: returns the menu given to -setMenu:");
+        /* Cocoa returns another menu object with the same items, so compare the items rather than the menus. */
+        CHECK([[[returned itemArray] valueForKey: @"title"] isEqual: [[menu itemArray] valueForKey: @"title"]],
+              @"-menuForEvent: returns the items of the menu given to -setMenu:");
 
         /* Last, because a library which ignores -menuForEvent: may open its own menu and block here. */
         [recording rightMouseDown: rightMouseDown(window)];
