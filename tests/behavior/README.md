@@ -19,3 +19,5 @@ With GNUstep (Linux shown):
     ctest --test-dir build/behavior --output-on-failure
 
 Tests which GNUstep does not pass yet have the `known-failure` label; `ctest -LE known-failure` leaves them out.
+
+The HTTP tests need Python 3: `run-with-server.py` starts a server on 127.0.0.1 for each of them.

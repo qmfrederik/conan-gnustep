@@ -48,6 +48,30 @@ behavior_test(string-read-error)
 behavior_test(filemanager-error-codes)
 behavior_test(plist-deep-nesting)
 
+behavior_test(data-url)
+behavior_test(plist-large-integers)
+behavior_test(archive-counted-set)
+behavior_test(archive-date-components)
+behavior_test(archive-range-value)
+behavior_test(string-case-mapping)
+behavior_test(error-equality)
+behavior_test(number-comparison)
+behavior_test(xml-parser-error-code)
+
+# Tests which need an HTTP server: run-with-server.py starts one for the duration of the test.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+foreach(name http-timeout http-gzip http-redirect-see-other http-redirect-cookie http-repeated-header)
+    add_executable(${name} ${name}.m)
+    if(APPLE)
+        target_link_libraries(${name} PRIVATE "-framework Cocoa")
+    else()
+        target_link_libraries(${name} PRIVATE gnustep::gnustep)
+    endif()
+    add_test(NAME ${name}
+             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/run-with-server.py $<TARGET_FILE:${name}>)
+    set_tests_properties(${name} PROPERTIES TIMEOUT 60)
+endforeach()
+
 # One test per method, all built from the same source
 add_executable(long-input long-input.m)
 if(APPLE)
@@ -81,6 +105,20 @@ if(NOT APPLE)
         symlink-destination
         predicate-iskindofclass
         rect-from-string
+        data-url
+        plist-large-integers
+        archive-counted-set
+        archive-date-components
+        archive-range-value
+        string-case-mapping
+        error-equality
+        number-comparison
+        xml-parser-error-code
+        http-timeout
+        http-gzip
+        http-redirect-see-other
+        http-redirect-cookie
+        http-repeated-header
         string-composed-enumeration
         url-relative-resolution
         integer-value-overflow
