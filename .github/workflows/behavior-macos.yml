@@ -1,0 +1,47 @@
+name: Behavior tests (macOS)
+
+# Separate from ci.yaml: on macOS the tests need only Cocoa and CMake, so there's no need to build any packages.
+on:
+  pull_request:
+    paths:
+      - 'tests/behavior/**'
+      - '.github/workflows/behavior-macos.yml'
+  push:
+    branches:
+      - main
+      # Pushing such a branch, without opening a pull request, runs only this workflow
+      - 'behavior/**'
+    paths:
+      - 'tests/behavior/**'
+      - '.github/workflows/behavior-macos.yml'
+
+jobs:
+  macos:
+    # Pinned, so that the reference behaviour doesn't change unnoticed
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show macOS version
+        run: |
+          mkdir -p results
+          sw_vers | tee results/sw_vers.txt
+      - name: Configure
+        run: cmake -S tests/behavior -B build/behavior -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        # "shell: bash" turns on pipefail, so that tee doesn't hide a failure
+        shell: bash
+        run: cmake --build build/behavior -- -k 2>&1 | tee results/build.log
+      - name: Test
+        # Verbose, so that what was observed is logged for passing tests too
+        run: >-
+          ctest --test-dir build/behavior --verbose --no-tests=error
+          --output-log "$PWD/results/ctest.log"
+          --output-junit "$PWD/results/ctest.xml"
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        # Also when the build or the tests fail, which is when the output matters most
+        if: ${{ !cancelled() }}
+        with:
+          name: behavior-results-macos
+          path: results/
+          if-no-files-found: error

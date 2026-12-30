@@ -1,0 +1,8 @@
+# For GNUstep only; on macOS, build with CMake alone.
+[requires]
+gnustep/[>=0.1]
+
+[generators]
+CMakeDeps
+CMakeToolchain
+VirtualRunEnv
