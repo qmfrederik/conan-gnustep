@@ -24,6 +24,13 @@ behavior_test(textview-context-menu)
 behavior_test(json-nested-invalid-values)
 behavior_test(remove-objects-at-indexes)
 behavior_test(userdefaults-string-for-key -BehaviorArgument 42)
+behavior_test(dictionary-subclass-enumeration)
+behavior_test(calendardate-copy)
+behavior_test(scanner-double-precision)
+behavior_test(data-write-error)
+behavior_test(class-from-string)
+behavior_test(cookie-default-path)
+behavior_test(tableview-vertical-drag-default)
 
 # Tests which are expected to fail on GNUstep until the library is patched. Remove a test from this list together
 # with adding its patch.
@@ -33,5 +40,12 @@ if(NOT APPLE)
         json-nested-invalid-values
         remove-objects-at-indexes
         userdefaults-string-for-key
+        dictionary-subclass-enumeration
+        calendardate-copy
+        scanner-double-precision
+        data-write-error
+        class-from-string
+        cookie-default-path
+        tableview-vertical-drag-default
         PROPERTIES LABELS known-failure)
 endif()

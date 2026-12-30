@@ -2,7 +2,10 @@
 #import <Foundation/Foundation.h>
 #import "TestSupport.h"
 
-#define COUNT 2000000
+/* The indices must not fit on the thread's stack at sizeof(NSUInteger) each. Much larger counts take too long to remove
+ * alternating objects on macOS. */
+#define COUNT 100000
+#define STACK_SIZE (128 * 1024)
 
 static NSMutableArray *
 numbers(NSUInteger count)
@@ -66,7 +69,7 @@ main(void)
         Worker *worker = [[Worker alloc] init];
         worker->done = [[NSConditionLock alloc] initWithCondition: 0];
         NSThread *thread = [[NSThread alloc] initWithTarget: worker selector: @selector(run:) object: nil];
-        [thread setStackSize: 512 * 1024];
+        [thread setStackSize: STACK_SIZE];
         [thread start];
         /* A stack overflow crashes the process; a thread which dies otherwise runs into the CTest timeout. */
         [worker->done lockWhenCondition: 1];

@@ -52,9 +52,13 @@ main(void)
         NSMenu *menu = [[NSMenu alloc] initWithTitle: @"Custom"];
         [menu addItemWithTitle: @"Custom item" action: NULL keyEquivalent: @""];
         [plain setMenu: menu];
+        [[window contentView] addSubview: plain];
         NSMenu *returned = [plain menuForEvent: rightMouseDown(window)];
         OBSERVE(@"-menuForEvent: returned the menu '%@' with %ld items",
                 [returned title], (long)[returned numberOfItems]);
+        for (NSMenuItem *item in [returned itemArray])
+            OBSERVE(@"  item '%@', action %@", [item title], NSStringFromSelector([item action]));
+        OBSERVE(@"-menu is %@the menu given to -setMenu:", [plain menu] == menu ? @"" : @"not ");
         CHECK(returned == menu, @"-menuForEvent: returns the menu given to -setMenu:");
 
         /* Last, because a library which ignores -menuForEvent: may open its own menu and block here. */

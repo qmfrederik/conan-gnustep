@@ -32,6 +32,8 @@ jobs:
         shell: bash
         run: cmake --build build/behavior -- -k 2>&1 | tee results/build.log
       - name: Test
+        # Also when a test fails to build, so that the others still report
+        if: ${{ !cancelled() }}
         # Verbose, so that what was observed is logged for passing tests too
         run: >-
           ctest --test-dir build/behavior --verbose --no-tests=error
