@@ -1,22 +1,24 @@
-From 39e3bade4d7a888d7f0f46fda886d66652a61dca Mon Sep 17 00:00:00 2001
+From 426fcb6f8e3d35663c3a08f47f77f62068cc1920 Mon Sep 17 00:00:00 2001
 From: Artyom Shalkhakov <artyom.shalkhakov@gmail.com>
-Date: Mon, 28 Dec 2026 13:50:25 +0000
+Date: Wed, 30 Dec 2026 14:13:47 +0000
 Subject: [PATCH] Implement -setColumnAutoresizingStyle: and resize columns by
  it
 
 -[NSTableView setColumnAutoresizingStyle:] and -columnAutoresizingStyle were
 stubs: the style was dropped.  Give the style an ivar, decode and encode it
 (NSColumnAutoresizingStyle), and on a superview frame change size the columns
-to the visible width the way the style says, as on macOS.
+to the visible width the way the style says, as on macOS.  On a table with a
+style, -setAutoresizesAllColumnsToFit: replaces it, and columns which
+-sizeToFit brought to the edge follow later resizes.
 
 Backport of https://github.com/gnustep/libs-gui/pull/982
-(head 8292c4e4539c494d8a30b21eb45acdf05ec9f64d).
+(head 3dcffd2ab387e890f11ace018ef9f18898909243).
 ---
  Headers/AppKit/NSTableView.h               |   2 +
- Source/NSTableView.m                       | 458 +++++++++------------
- Tests/gui/NSTableView/columnAutoresizing.m | 348 ++++++++++++++++
+ Source/NSTableView.m                       | 472 ++++++++++-----------
+ Tests/gui/NSTableView/columnAutoresizing.m | 394 +++++++++++++++++
  Tests/gui/NSTableView/sizeToFit.m          | 108 +++++
- 4 files changed, 662 insertions(+), 254 deletions(-)
+ 4 files changed, 721 insertions(+), 255 deletions(-)
  create mode 100644 Tests/gui/NSTableView/columnAutoresizing.m
  create mode 100644 Tests/gui/NSTableView/sizeToFit.m
 
@@ -34,7 +36,7 @@ index 71d0e74..73b7cf4 100644
    NSDragOperation _draggingSourceOperationMaskForLocal;
    NSDragOperation _draggingSourceOperationMaskForRemote;
 diff --git a/Source/NSTableView.m b/Source/NSTableView.m
-index f1c47df..bae7249 100644
+index 4170720..1905617 100644
 --- a/Source/NSTableView.m
 +++ b/Source/NSTableView.m
 @@ -204,65 +204,6 @@ typedef struct _tableViewFlags
@@ -122,7 +124,33 @@ index f1c47df..bae7249 100644
    _selectingColumns = NO;
    _verticalMotionDrag = NO;
    _editedColumn = -1;
-@@ -4625,13 +4571,171 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4623,22 +4569,196 @@ This method is deprecated, use -columnIndexesInRect:. */
+ - (void) setAutoresizesAllColumnsToFit: (BOOL)flag
+ {
+   _autoresizesAllColumnsToFit = flag;
++  if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing)
++    {
++      [self setColumnAutoresizingStyle: flag
++	? NSTableViewUniformColumnAutoresizingStyle
++	: NSTableViewLastColumnOnlyAutoresizingStyle];
++    }
+ }
+ 
+ - (BOOL) autoresizesAllColumnsToFit
+ {
+-  return _autoresizesAllColumnsToFit;
++  switch (_columnAutoresizingStyle)
++    {
++      case NSTableViewNoColumnAutoresizing:
++	return _autoresizesAllColumnsToFit;
++      case NSTableViewUniformColumnAutoresizingStyle:
++      case NSTableViewSequentialColumnAutoresizingStyle:
++      case NSTableViewReverseSequentialColumnAutoresizingStyle:
++	return YES;
++      default:
++	return NO;
++    }
+ }
  
  - (NSTableViewColumnAutoresizingStyle) columnAutoresizingStyle
  {
@@ -297,16 +325,13 @@ index f1c47df..bae7249 100644
  }
  
  - (void) sizeLastColumnToFit
-@@ -4714,210 +4818,40 @@ This method is deprecated, use -columnIndexesInRect:. */
-   [self setFrame: _frame];
+@@ -4733,213 +4853,39 @@ This method is deprecated, use -columnIndexesInRect:. */
+     {
+       [self tile];
+     }
++  [self _noteColumnsReachingVisibleWidth];
  }
  
-+- (void) viewDidMoveToSuperview
-+{
-+  [super viewDidMoveToSuperview];
-+  [self _noteColumnsReachingVisibleWidth];
-+}
-+
  - (void) sizeToFit
  {
 -  NSTableColumn *tb;
@@ -374,7 +399,8 @@ index f1c47df..bae7249 100644
 -	  columnInfo[i * 2].isMax = 0;
 -	  currentWidth[i] = minWidth[i];
 -	  remainingWidth -= minWidth[i];
--
++      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+ 
 -	  columnInfo[i * 2 + 1].width = maxWidth[i];
 -	  columnInfo[i * 2 + 1].isMax = 1;
 -	}
@@ -466,8 +492,7 @@ index f1c47df..bae7249 100644
 -				  currentWidth[j]++;
 -				}
 -			    }
-+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
- 
+-
 -			}
 -		    }
 -		  if (remainder > 0)
@@ -527,9 +552,11 @@ index f1c47df..bae7249 100644
 -  NSZoneFree(NSDefaultMallocZone(), isResizable);
 -
    [self tile];
++  [self _noteColumnsReachingVisibleWidth];
  }
  
-@@ -5713,6 +5647,8 @@ This method is deprecated, use -columnIndexesInRect:. */
+ - (void) noteNumberOfRowsChanged
+@@ -5744,6 +5690,8 @@ This method is deprecated, use -columnIndexesInRect:. */
  
        // Encode that the table is view based...
        [aCoder encodeBool: _viewBased forKey: @"NSViewBased"];
@@ -538,7 +565,7 @@ index f1c47df..bae7249 100644
      }
    else
      {
-@@ -5905,6 +5841,12 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -5936,6 +5884,12 @@ This method is deprecated, use -columnIndexesInRect:. */
  	  _viewBased = [aDecoder decodeBoolForKey: @"NSViewBased"];
  	}
  
@@ -551,7 +578,7 @@ index f1c47df..bae7249 100644
        // get the table columns...
        columns = [aDecoder decodeObjectForKey: @"NSTableColumns"];
        e = [columns objectEnumerator];
-@@ -6330,7 +6272,15 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -6361,7 +6315,15 @@ This method is deprecated, use -columnIndexesInRect:. */
  
  - (void) superviewFrameChanged: (NSNotification*)aNotification
  {
@@ -570,18 +597,20 @@ index f1c47df..bae7249 100644
  				  fromView: _super_view].size.width;
 diff --git a/Tests/gui/NSTableView/columnAutoresizing.m b/Tests/gui/NSTableView/columnAutoresizing.m
 new file mode 100644
-index 0000000..5d0b173
+index 0000000..15fbc42
 --- /dev/null
 +++ b/Tests/gui/NSTableView/columnAutoresizing.m
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,394 @@
 +/* Each column autoresizing style sizes the columns of a table that spans
 +   its clip view when the clip view grows and shrinks, within the columns'
 +   minimum and maximum widths, passing over hidden columns and columns
 +   without NSTableColumnAutoresizingMask.  Columns that have not reached
 +   the clip view's edge are sized only when the view shrinks below their
 +   end; once they have reached it, counting each visible column's
-+   intercell spacing as macOS does, they follow every resize.  Setting the
-+   style sizes nothing.  Sized columns are whole points except one, and
++   intercell spacing as macOS does, or after -sizeToFit, they follow every
++   resize.  Setting the style sizes nothing, and
++   -setAutoresizesAllColumnsToFit: replaces a table's style with uniform or
++   last column only.  Sized columns are whole points except one, and
 +   end at the clip view's edge.  The style survives a keyed archive under
 +   the key NSColumnAutoresizingStyle. */
 +#include "Testing.h"
@@ -875,6 +904,50 @@ index 0000000..5d0b173
 +	    visibleOf(scroll));
 +	}
 +
++      for (style = 1; style <= 5; style++)
++	{
++	  NSTableView	*table;
++
++	  scroll = scrollOf(style, 400, 133, 133, 134);
++	  table = [scroll documentView];
++	  [table setAutoresizesAllColumnsToFit: YES];
++	  PASS([table columnAutoresizingStyle]
++	    == NSTableViewUniformColumnAutoresizingStyle
++	    && [table autoresizesAllColumnsToFit] == YES,
++	    "%s: -setAutoresizesAllColumnsToFit: YES selects uniform",
++	    names[style]);
++	  [scroll setFrameSize: NSMakeSize(700, 200)];
++	  PASS(widthsAre(scroll, 233, 233, 234),
++	    "%s: then all columns follow a wider view (%.2f %.2f %.2f)",
++	    names[style], WIDTHS(scroll));
++
++	  scroll = scrollOf(style, 400, 133, 133, 134);
++	  table = [scroll documentView];
++	  PASS([table autoresizesAllColumnsToFit] == (style <= 3),
++	    "%s: the table resizes all columns with uniform and the"
++	    " sequential styles", names[style]);
++	  [table setAutoresizesAllColumnsToFit: NO];
++	  PASS([table columnAutoresizingStyle]
++	    == NSTableViewLastColumnOnlyAutoresizingStyle
++	    && [table autoresizesAllColumnsToFit] == NO,
++	    "%s: -setAutoresizesAllColumnsToFit: NO selects last column only",
++	    names[style]);
++	  [scroll setFrameSize: NSMakeSize(700, 200)];
++	  PASS(widthsAre(scroll, 133, 133, 434),
++	    "%s: then the last column follows a wider view (%.2f %.2f %.2f)",
++	    names[style], WIDTHS(scroll));
++	}
++
++      scroll = scrollOf(NSTableViewUniformColumnAutoresizingStyle,
++	400, 70, 50, 40);
++      [[scroll documentView] sizeToFit];
++      PASS(widthsAre(scroll, 150, 130, 120),
++	"uniform: -sizeToFit fills the view (%.2f %.2f %.2f)", WIDTHS(scroll));
++      [scroll setFrameSize: NSMakeSize(700, 200)];
++      PASS(widthsAre(scroll, 250, 230, 220),
++	"uniform: the columns -sizeToFit filled follow a wider view"
++	" (%.2f %.2f %.2f)", WIDTHS(scroll));
++
 +      for (style = 0; style <= 5; style++)
 +	{
 +	  NSTableView	*table;
@@ -1036,3 +1109,6 @@ index 0000000..8f2107e
 +
 +  return 0;
 +}
+-- 
+2.43.0
+
