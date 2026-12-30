@@ -20,10 +20,10 @@ patches:
   - patch_file: "0004-Export-GSFontAssetInstaller-from-the-DLL-on-Windows.patch"
     patch_type: "backport"
     patch_source: "https://github.com/gnustep/libs-gui/pull/1051"
-  # Refit automatically sized table columns after changes and when the viewport is wider
-  - patch_file: "0005-Fix-table-column-autoresizing.patch"
+  # Implement the column autoresizing styles and resize columns by them, as on macOS
+  - patch_file: "0005-Implement-setColumnAutoresizingStyle-and-resize-columns-by-it.patch"
     patch_type: "backport"
-    patch_source: "https://github.com/gnustep/libs-gui/pull/1054"
+    patch_source: "https://github.com/gnustep/libs-gui/pull/982"
   # Bezeled search fields paint their interior like the macOS rounded bezel, ignoring drawsBackground (merged upstream, not in 0.33.0)
   - patch_file: "0006-NSSearchFieldCell-paint-bezeled-interior.patch"
     patch_type: "backport"

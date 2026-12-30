@@ -1,4 +1,4 @@
-From df37183c4db0a97b06b6d8da69c79e362eca8c30 Mon Sep 17 00:00:00 2001
+From e2f0618f608c8deebeafe52529346c2dfa0e75c5 Mon Sep 17 00:00:00 2001
 From: Frederik Carlier <frederik.carlier@keysight.com>
 Date: Wed, 30 Dec 2026 02:49:27 +0000
 Subject: [PATCH] NSTableView: fill the width of the enclosing scroll view
@@ -15,9 +15,9 @@ fed3e553c32a5ca40e2a55a626510f37f03065a6).
 ---
  Source/GSThemeDrawing.m           |  22 ++-
  Source/NSOutlineView.m            |   2 +-
- Source/NSTableView.m              |  49 ++++-
+ Source/NSTableView.m              |  44 ++++-
  Tests/gui/NSTableView/clipWidth.m | 299 ++++++++++++++++++++++++++++++
- 4 files changed, 362 insertions(+), 10 deletions(-)
+ 4 files changed, 357 insertions(+), 10 deletions(-)
  create mode 100644 Tests/gui/NSTableView/clipWidth.m
 
 diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
@@ -81,10 +81,10 @@ index 68c96c5..3826c2c 100644
      {
        NSImage *image;
 diff --git a/Source/NSTableView.m b/Source/NSTableView.m
-index caadd56..6eed49d 100644
+index bae7249..7ede1ad 100644
 --- a/Source/NSTableView.m
 +++ b/Source/NSTableView.m
-@@ -3730,8 +3730,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
+@@ -3668,8 +3668,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
    NSPoint location;
    NSInteger clickCount = [theEvent clickCount];
  
@@ -96,7 +96,7 @@ index caadd56..6eed49d 100644
      {
        return;
      }
-@@ -3764,7 +3765,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
+@@ -3702,7 +3703,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
  	  return;
  	}
  
@@ -106,7 +106,7 @@ index caadd56..6eed49d 100644
  	{
  	  // Send double-action but don't edit
  	  [self _trackCellAtColumn: _clickedColumn
-@@ -3990,8 +3992,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
+@@ -3928,8 +3930,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
  		       * Can never get here from a dragging source
  		       * so they need to track in mouse up.
  		       */
@@ -118,7 +118,7 @@ index caadd56..6eed49d 100644
  
  		      [self _trackCellAtColumn: _clickedColumn
  					   row: _clickedRow
-@@ -4471,7 +4474,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
+@@ -4409,7 +4412,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
  {
    NSRect rect;
  
@@ -127,7 +127,7 @@ index caadd56..6eed49d 100644
      {
        NSDebugLLog(@"NSTableView", @"Column index %d out of table in rectOfColumn", (int)columnIndex);
        return NSZeroRect;
-@@ -4564,7 +4567,11 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4502,7 +4505,11 @@ This method is deprecated, use -columnIndexesInRect:. */
  
  - (NSInteger) columnAtPoint: (NSPoint)aPoint
  {
@@ -140,7 +140,7 @@ index caadd56..6eed49d 100644
      {
        return -1;
      }
-@@ -4655,8 +4662,10 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -4751,8 +4758,10 @@ This method is deprecated, use -columnIndexesInRect:. */
  	{
  	  return;
  	}
@@ -152,13 +152,10 @@ index caadd56..6eed49d 100644
        last_column_width = [lastColumn width] + excess_width;
        // This will automatically retile the table
        [lastColumn setWidth: last_column_width];
-@@ -4722,6 +4731,18 @@ This method is deprecated, use -columnIndexesInRect:. */
-   [self setFrame: _frame];
- }
- 
-+- (void) viewDidMoveToSuperview
-+{
-+  [super viewDidMoveToSuperview];
+@@ -4821,6 +4830,13 @@ This method is deprecated, use -columnIndexesInRect:. */
+ - (void) viewDidMoveToSuperview
+ {
+   [super viewDidMoveToSuperview];
 +  /* The width depends on the clip view, which is only known now.  Don't tile
 +     without a superview: when the table is being deallocated, its data source
 +     and delegate may be gone already. */
@@ -166,12 +163,10 @@ index caadd56..6eed49d 100644
 +    {
 +      [self tile];
 +    }
-+}
-+
- - (void) sizeToFit
- {
-   NSTableColumn *tb;
-@@ -5052,6 +5073,16 @@ This method is deprecated, use -columnIndexesInRect:. */
+   [self _noteColumnsReachingVisibleWidth];
+ }
+ 
+@@ -4978,6 +4994,16 @@ This method is deprecated, use -columnIndexesInRect:. */
  	  table_width += width;
  	}
      }
@@ -188,7 +183,7 @@ index caadd56..6eed49d 100644
    /* + 1 for the last grid line */
  	table_height = [self _rowsHeight] + 1;
    [self setFrameSize: NSMakeSize (table_width, table_height)];
-@@ -6435,6 +6466,8 @@ This method is deprecated, use -columnIndexesInRect:. */
+@@ -6373,6 +6399,8 @@ This method is deprecated, use -columnIndexesInRect:. */
        _superview_width = visible_width;
      }
    [self setFrame:_frame];
@@ -502,6 +497,3 @@ index 0000000..5c222c0
 +
 +  return 0;
 +}
--- 
-2.43.0
-
