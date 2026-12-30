@@ -24,12 +24,8 @@
 static void
 ResizeAllColumnsToFit(NSTableView *tableView)
 {
-#ifdef __APPLE__
   [tableView setColumnAutoresizingStyle:
     NSTableViewUniformColumnAutoresizingStyle];
-#else
-  [tableView setAutoresizesAllColumnsToFit: YES];
-#endif
 }
 
 #ifdef __APPLE__
