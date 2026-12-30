@@ -37,6 +37,28 @@ behavior_test(xml-validate-error)
 behavior_test(symlink-destination)
 behavior_test(predicate-iskindofclass)
 behavior_test(rect-from-string)
+behavior_test(string-composed-enumeration)
+behavior_test(url-relative-resolution)
+behavior_test(integer-value-overflow)
+behavior_test(json-large-numbers)
+behavior_test(number-formatter-decimal)
+behavior_test(byte-count-formatter)
+behavior_test(characterset-supplementary)
+behavior_test(string-read-error)
+behavior_test(filemanager-error-codes)
+behavior_test(plist-deep-nesting)
+
+# One test per method, all built from the same source
+add_executable(long-input long-input.m)
+if(APPLE)
+    target_link_libraries(long-input PRIVATE "-framework Cocoa")
+else()
+    target_link_libraries(long-input PRIVATE gnustep::gnustep)
+endif()
+foreach(input selector protocol path template host)
+    add_test(NAME long-input/${input} COMMAND long-input ${input})
+    set_tests_properties(long-input/${input} PROPERTIES TIMEOUT 60)
+endforeach()
 
 # Tests which are expected to fail on GNUstep until the library is patched. Remove a test from this list together
 # with adding its patch.
@@ -59,5 +81,20 @@ if(NOT APPLE)
         symlink-destination
         predicate-iskindofclass
         rect-from-string
+        string-composed-enumeration
+        url-relative-resolution
+        integer-value-overflow
+        json-large-numbers
+        number-formatter-decimal
+        byte-count-formatter
+        characterset-supplementary
+        string-read-error
+        filemanager-error-codes
+        plist-deep-nesting
+        long-input/selector
+        long-input/protocol
+        long-input/path
+        long-input/template
+        long-input/host
         PROPERTIES LABELS known-failure)
 endif()
