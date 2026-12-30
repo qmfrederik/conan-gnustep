@@ -245,10 +245,12 @@ ClickRightEdge(NSWindow *window, NSScrollView *scrollView, NSTableView *table,
          [[target takeEvents] UTF8String], (long)[table selectedRow]);
 }
 
-/* Returns NO if the control click failed. */
+/* Returns NO if the control click failed.  With fit, an autoresizing table is
+ * sized to fit first, so that its columns reach the edge of the clip view
+ * before it is widened. */
 static BOOL
 Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
-        NSUInteger count, NSInteger hidden, BOOL autoresize)
+        NSUInteger count, NSInteger hidden, BOOL autoresize, BOOL fit)
 {
   NSWindow *window;
   NSScrollView *scrollView;
@@ -315,7 +317,7 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   [window display];
 
   PrintGeometry("initial", scrollView, table);
-  if (autoresize)
+  if (autoresize && fit)
     {
       [table sizeToFit];
       PrintGeometry("after sizeToFit", scrollView, table);
@@ -340,6 +342,23 @@ Measure(const char *name, const CGFloat *widths, const CGFloat *maxWidths,
   PrintGeometry("back to 400", scrollView, table);
   [table sizeLastColumnToFit];
   PrintGeometry("after sizeLastColumnToFit", scrollView, table);
+
+  /* Whether adding or removing a column resizes the others, and whether a
+   * column keeps the width it was given before it was added. */
+  {
+    NSTableColumn *column = [[NSTableColumn alloc]
+      initWithIdentifier: @"added"];
+
+    [column setMinWidth: 10];
+    [column setMaxWidth: 1000];
+    [column setWidth: 60];
+    [column setEditable: NO];
+    [table addTableColumn: column];
+    PrintGeometry("added a 60 pt column", scrollView, table);
+    [table removeTableColumn: column];
+    PrintGeometry("removed it again", scrollView, table);
+    [column release];
+  }
   fflush(stdout);
 
   [window orderOut: nil];
@@ -357,16 +376,19 @@ typedef struct
   BOOL capped;
   NSUInteger count;
   NSInteger hidden;
+  BOOL fit;
 } MeasureCase;
 
 /* Keep in sync with MEASUREMENTS in CMakeLists.txt, which runs each case
  * (as fixed/<name> and autoresize/<name>) as a separate test. */
 static const MeasureCase cases[] = {
-  { "narrow", "Columns narrower than the clip view", NO, 3, -1 },
-  { "capped", "Columns with maximum widths", YES, 3, -1 },
-  { "last-hidden", "Last column hidden", YES, 3, 2 },
-  { "middle-hidden", "Middle column hidden", YES, 3, 1 },
-  { "no-columns", "No columns", YES, 0, -1 },
+  { "narrow", "Columns narrower than the clip view", NO, 3, -1, YES },
+  { "unfitted", "Columns which never reached the edge of the clip view",
+    NO, 3, -1, NO },
+  { "capped", "Columns with maximum widths", YES, 3, -1, YES },
+  { "last-hidden", "Last column hidden", YES, 3, 2, YES },
+  { "middle-hidden", "Middle column hidden", YES, 3, 1, YES },
+  { "no-columns", "No columns", YES, 0, -1, YES },
 };
 
 int
@@ -406,7 +428,7 @@ MeasureTables(NSString *name)
             cases[i].title];
           if (!Measure([title UTF8String], widths,
                        cases[i].capped ? capped : uncapped, cases[i].count,
-                       cases[i].hidden, autoresize))
+                       cases[i].hidden, autoresize, cases[i].fit))
             {
               ok = NO;
             }

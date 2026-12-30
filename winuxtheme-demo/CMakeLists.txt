@@ -17,7 +17,7 @@ endif()
 # One test per table measurement (see measure.m), so that a hang is limited to
 # one case, which CTest stops and reports with its output so far.
 enable_testing()
-set(MEASUREMENTS narrow capped last-hidden middle-hidden no-columns)
+set(MEASUREMENTS narrow unfitted capped last-hidden middle-hidden no-columns)
 foreach(mode fixed autoresize)
     foreach(measurement IN LISTS MEASUREMENTS)
         add_test(NAME measure/${mode}/${measurement}
